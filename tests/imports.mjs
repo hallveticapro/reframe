@@ -13,6 +13,8 @@ try {
   });
   page.setDefaultTimeout(10000);
   page.on("pageerror", (e) => errors.push(e.message));
+  const pickerModes = [];
+  page.on("filechooser", (picker) => pickerModes.push(picker.isMultiple()));
   await page.addInitScript(() => {
     const send = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (message, ...rest) {
@@ -37,9 +39,15 @@ try {
     file,
     open = () => page.locator(".choose").click(),
   ) => {
-    const picker = page.waitForEvent("filechooser");
-    await open();
-    await (await picker).setFiles(file);
+    const [picker] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      open(),
+    ]);
+    assert.equal(
+      await picker.element().getAttribute("aria-label"),
+      "Edited photos",
+    );
+    await picker.setFiles(file);
     await page.locator(".pair img").first().waitFor();
   };
   const current = page.locator(".photo-link").filter({ hasText: "Paired" });
@@ -59,6 +67,7 @@ try {
     page.keyboard.press("o"),
   );
   await ready.waitFor();
+  assert.deepEqual(pickerModes, [true, true]);
   assert.equal(
     await current.count(),
     0,
