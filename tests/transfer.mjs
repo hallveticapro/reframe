@@ -2,6 +2,7 @@ import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { inspect } from "../src/parse.ts";
 const browser = await chromium.launch();
 const base = process.env.BASE || "http://localhost:8080";
 const source = fs.readFileSync("public/samples/cover.jpg");
@@ -61,10 +62,14 @@ try {
       bad.push(r.method());
   });
   await page.goto(base);
-  const choose = async (label, buffer) =>
-    page
-      .getByLabel(label, { exact: true })
-      .setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer });
+  const choose = async (label, buffer) => {
+    const png = buffer[0] === 137;
+    return page.getByLabel(label, { exact: true }).setInputFiles({
+      name: png ? "photo.png" : "photo.jpg",
+      mimeType: png ? "image/png" : "image/jpeg",
+      buffer,
+    });
+  };
   const button = (name) => page.getByRole("button", { name, exact: true });
   const run = async () => {
     const event = page.waitForEvent("download");
@@ -104,22 +109,67 @@ try {
       assert.equal(tags["IPTC:By-line"], undefined);
     }
   }
-  async function clean(file) {
+  async function clean(file, review = false) {
     await page.reload();
     await button("Tools").click();
     await page.getByRole("button", { name: /Clean only/ }).click();
     await choose("Edited photos", file);
     await page.locator(".pair img").first().waitFor();
-    return run();
+    if (!review) return run();
+    let downloads = 0;
+    page.on("download", () => downloads++);
+    await page.locator(".primary:enabled").click();
+    await page.getByText("Review metadata", { exact: true }).waitFor();
+    await page.getByText(/moved metadata that some PNG readers miss/).waitFor();
+    assert.equal(downloads, 0);
+    const [saved] = await Promise.all([
+      page.waitForEvent("download"),
+      button("Save image").click(),
+    ]);
+    assert.equal(downloads, 1);
+    return fs.readFileSync(await saved.path());
   }
   const first = await clean(original);
   assert.equal(read(first)["GPS:GPSLatitude"], undefined);
   assert.equal(read(first)["ExifIFD:SerialNumber"], undefined);
   assert.deepEqual(await clean(first), first);
   assert.deepEqual(await clean(source), source);
+  const png = execFileSync("exiftool", [
+    "-GPSLatitude=2",
+    "-GPSLatitudeRef=N",
+    "-GPSLongitude=1",
+    "-GPSLongitudeRef=W",
+    "-Make=Fixture",
+    "-SerialNumber=TESTONLY",
+    "-o",
+    "-",
+    "docs/evidence/input.png",
+  ]);
+  const start = png.indexOf("eXIf") - 4;
+  assert.ok(start > 8);
+  const end = start + 12 + png.readUInt32BE(start);
+  const late = Buffer.concat([
+    png.subarray(0, start),
+    png.subarray(end, -12),
+    png.subarray(start, end),
+    png.subarray(-12),
+  ]);
+  assert.ok(late.indexOf("eXIf") > late.lastIndexOf("IDAT"));
+  assert.equal(read(late)["Composite:GPSLongitude"], -1);
+  const processed = await clean(late, true);
+  const after = read(processed);
+  assert.equal(after["GPS:GPSLongitude"], undefined);
+  assert.equal(after["ExifIFD:SerialNumber"], undefined);
+  assert.equal(after["IFD0:Make"], "Fixture");
+  const pixels = (file) => {
+    const parts = [];
+    inspect(file, false, parts);
+    return parts;
+  };
+  assert.deepEqual(pixels(processed), pixels(late));
   assert.deepEqual(bad, []);
   console.log(
-    "All eight orientations, XMP alternatives, credits, signed GPS, fractional clock, exposure, unchanged JPEG scans and idempotent cleanup passed",
+    "All eight orientations, XMP alternatives, credits, signed GPS, fractional clock, exposure, unchanged JPEG scans, idempotent cleanup and trailing PNG EXIF review passed",
   );
 } finally {
   await browser.close();

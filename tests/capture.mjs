@@ -33,7 +33,6 @@ test("Only qualified and coherent camera fields reach the destination", () => {
   const r = t.report(
     {},
     { "IFD0:Make": "Camera", "ExifIFD:LensModel": "Prime" },
-    false,
   );
   assert.deepEqual(r.unsupported, ["GPS:GPSLatitude"]);
   assert.ok(r.excluded.includes("ExifIFD:SubSecTimeOriginal"));
@@ -55,7 +54,7 @@ test("Conflicting timestamps and credits prefer camera EXIF and XMP credits", ()
   assert.ok(p.args.includes("-ExifIFD:OffsetTimeOriginal="));
   assert.ok(p.args.includes("-ExifIFD:SubSecTimeOriginal="));
   assert.ok(p.args.includes("-XMP-dc:Subject<IPTC:Keywords"));
-  assert.deepEqual(p.report({}, {}, false).conflicts.sort(), [
+  assert.deepEqual(p.report({}, {}).conflicts.sort(), [
     "IPTC:By-line",
     "XMP-exif:DateTimeOriginal",
   ]);
@@ -77,7 +76,7 @@ test("GPS exclusion removes location and fails closed on residual coordinates", 
         const p = transfer(tags, { ...policy, location: false }, "webp");
         assert.ok(p.args.includes("-GPS:all="));
         assert.ok(!p.args.includes("-XMP-exif:GPSLatitude"));
-        assert.throws(() => p.report({}, tags, false), /Location remains/);
+        assert.throws(() => p.report({}, tags), /Location remains/);
       },
     ),
   );
@@ -86,7 +85,7 @@ test("Cleaning has no donor and rejects residual identifiers", () => {
   const p = transfer({}, { ...policy, clean: true }, "jpg");
   assert.ok(!p.args.includes("-TagsFromFile"));
   assert.throws(
-    () => p.report({}, { "ExifIFD:SerialNumber": "Private" }, false),
+    () => p.report({}, { "ExifIFD:SerialNumber": "Private" }),
     /identifiers/,
   );
   assert.throws(() => transfer({}, policy, "png"), /No eligible/);

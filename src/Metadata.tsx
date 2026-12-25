@@ -9,7 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { comparison, isIdentifier, isLocation } from "./details";
-import { type Photo, type Row, verifiedFields } from "./model";
+import { type Photo, type Row, reviewMessage, verifiedFields } from "./model";
 import { Dialog, SearchField, Thumbnail } from "./ui";
 
 type Props = {
@@ -89,13 +89,11 @@ export function Metadata({
                   : row.result.rendered
                     ? "No original supplied."
                     : "Unchanged copy. All existing metadata kept."}{" "}
-            {report?.writeWarning
-              ? "The metadata writer flagged this file. Check the result before saving."
-              : report?.status === "partial"
-                ? "Review fields marked failed or unsupported before saving."
-                : report
-                  ? "The metadata step preserved the image pixels."
-                  : "Image type and dimensions verified."}
+            {report?.status === "partial"
+              ? reviewMessage(report)
+              : report
+                ? "The metadata step preserved the image pixels."
+                : "Image type and dimensions verified."}
           </p>
         ) : (
           <p className="note">

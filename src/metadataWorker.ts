@@ -120,7 +120,7 @@ async function processFile({
   )
     throw Error("Possible signed content or disclosure. Keep the file intact.");
   const { args, report } = transfer(tags, policy, facts.format);
-  if (facts.format === "png") args.unshift("-fast1");
+  if (facts.format === "png" && !facts.trailingChunks) args.unshift("-fast1");
   if (!policy.clean)
     args.push(
       "-ExifIFD:ExifImageWidth=" + facts.w,
@@ -135,9 +135,16 @@ async function processFile({
   if (!result.size) throw Error("Could not save the metadata changes.");
   const bytes = new Uint8Array(await result.arrayBuffer());
   fs.addFile(output, bytes);
-  const warning = err
+  const warnings = err
     .split("\n")
-    .some((s) => s.trim() && !s.startsWith("No such signal:"));
+    .filter((line) => line.trim() && !line.startsWith("No such signal:"));
+  const warning = !warnings.length
+    ? undefined
+    : facts.trailingChunks &&
+        warnings.length === 1 &&
+        warnings[0].includes("Text/EXIF chunk(s) found after PNG IDAT (fixed)")
+      ? "layout"
+      : "writer";
   const [after] = await read([output], "-n");
   const check: Uint8Array[] = [];
   const saved = inspect(bytes, false, check);

@@ -93,9 +93,16 @@ export type Report = {
   unsupported?: string[];
   conflicts?: string[];
   sources?: Record<string, string>;
-  writeWarning?: boolean;
+  warning?: "layout" | "writer";
   values?: Tags;
 };
+export function reviewMessage(report: Report) {
+  if (report.warning === "layout")
+    return "Reframe moved metadata that some PNG readers miss. Check the details before saving.";
+  if (report.warning === "writer")
+    return "Reframe couldn’t confirm every metadata change. Check the details before saving.";
+  return "Review fields marked failed or unsupported before saving.";
+}
 export const verifiedFields = (report?: Report) =>
   Object.values(report?.fields || {}).filter(
     (s) => s === "copied" || s === "equivalent",

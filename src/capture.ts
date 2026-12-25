@@ -170,7 +170,11 @@ export function transfer(tags: Tags, p: Policy, format: string) {
         ([dst, src]) => "-" + dst + (dst === src ? "" : "<" + src),
       ),
     );
-  function report(before: Tags, after: Tags, warning: boolean): Report {
+  function report(
+    before: Tags,
+    after: Tags,
+    warning?: Report["warning"],
+  ): Report {
     const keys = Object.keys(after);
     if ((p.clean || !p.location) && keys.some(locationField))
       throw Error("Location remains. Export a fresh PNG instead.");
@@ -192,7 +196,7 @@ export function transfer(tags: Tags, p: Policy, format: string) {
         warning || unsupported.size || Object.values(results).includes("failed")
           ? "partial"
           : "verified",
-      writeWarning: warning,
+      warning,
       removed: Object.keys(before).filter((k) => !Object.hasOwn(after, k)),
       excluded: fields.all_fields.filter((k) => has(k) && !used.has(k)),
       unsupported: [...unsupported],

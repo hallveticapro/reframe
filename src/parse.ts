@@ -45,11 +45,11 @@ export function inspect(b: Uint8Array, original = false, parts?: Uint8Array[]) {
     profile = false,
     highDepth = false,
     alpha = false,
-    pixels = 0;
+    pixels = 0,
+    trailingChunks = false;
   if (str(0, 8) === "\x89PNG\r\n\x1a\n") {
     format = "png";
     let i = 8,
-      dataEnded = false,
       dataStarted = false,
       end = false;
     while (i < n) {
@@ -75,10 +75,10 @@ export function inspect(b: Uint8Array, original = false, parts?: Uint8Array[]) {
       if (t === "acTL") throw Error("Animated PNG is unsupported");
       if (t === "caBX") containers++;
       if (t === "IDAT") {
-        check(!dataEnded);
+        check(!trailingChunks);
         dataStarted = true;
         pixels += len;
-      } else if (dataStarted) dataEnded = true;
+      } else if (dataStarted && t !== "IEND") trailingChunks = true;
       if (parts && pngImageChunks.has(t)) {
         check(parts.length < 262144);
         parts.push(b.subarray(i, next));
@@ -182,5 +182,15 @@ export function inspect(b: Uint8Array, original = false, parts?: Uint8Array[]) {
     return false;
   }
   const found = contains("c2pa.signature") || contains("DigitalSourceType");
-  return { w, h, format, containers, hint: found, profile, highDepth, alpha };
+  return {
+    w,
+    h,
+    format,
+    containers,
+    hint: found,
+    profile,
+    highDepth,
+    alpha,
+    trailingChunks,
+  };
 }

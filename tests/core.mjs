@@ -368,6 +368,18 @@ test("PNG verification binds compressed pixels and color information but permits
     }),
   );
 });
+test("PNG detects metadata following the final image chunk", () => {
+  assert.equal(inspect(png).trailingChunks, false);
+  for (const name of ["eXIf", "iTXt", "zTXt", "tEXt"]) {
+    const trailing = Buffer.concat([
+      png.subarray(0, -12),
+      chunk(name, [1, 2, 3]),
+      png.subarray(-12),
+    ]);
+    assert.equal(inspect(trailing).trailingChunks, true);
+    assert.deepEqual(pixels(trailing), pixels(png));
+  }
+});
 test("PNG rejects split image data interrupted by a different chunk", () => {
   assert.throws(() =>
     inspect(

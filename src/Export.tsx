@@ -19,6 +19,7 @@ import {
   fileType,
   formats,
   protectedContent,
+  reviewMessage,
   scalable,
   usesRenderer,
   verifiedFields,
@@ -354,12 +355,7 @@ export function Export(props: ExportProps) {
                     : "Original pixels and metadata kept"}
             </p>
             {result.report?.status === "partial" && (
-              <p className="warning">
-                {result.report.writeWarning
-                  ? "The metadata writer flagged this file."
-                  : "Some fields couldn’t be transferred."}{" "}
-                Check the result before saving.
-              </p>
+              <p className="warning">{reviewMessage(result.report)}</p>
             )}
             {!!result.report?.conflicts?.length && (
               <p>
