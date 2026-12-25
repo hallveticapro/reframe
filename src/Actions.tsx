@@ -11,7 +11,6 @@ import {
   FileSearch,
   LoaderCircle,
   RefreshCw,
-  Server,
   Share,
   StopCircle,
 } from "lucide-react";
@@ -117,15 +116,7 @@ export function Actions({
       ? job.stage + " · " + job.number + " of " + job.total
       : job.stage);
   const retry = pending.some((r) => r.error);
-  const upload =
-    mode === "Clean" || pending.some((r) => r.originalId && mode !== "Upscale");
   const keep = mode === "Finish" && !usesRenderer(mode, s.prefs.scale);
-  const notice =
-    mode === "Clean"
-      ? "Edits go to Unraid."
-      : mode === "Restore" || keep
-        ? "Edits and originals go to Unraid."
-        : "Exports and originals go to Unraid.";
   const unchanged = keep ? pending.filter((r) => !r.originalId).length : 0;
   const confirmUnchanged = batch && unchanged > 0 && s.originals.length > 0;
   const label = processingLabel(s, confirmUnchanged, retry);
@@ -253,15 +244,6 @@ export function Actions({
                     : " unpaired copies keep")
                 : "This copy keeps"}{" "}
               all metadata, including any GPS.
-            </p>
-          )}
-          {upload && (
-            <p className="transfer">
-              <Server />
-              {batch && mode !== "Clean"
-                ? "Only paired photos go to Unraid."
-                : notice}{" "}
-              Copies are deleted after processing.
             </p>
           )}
           {mobile && row?.error && (

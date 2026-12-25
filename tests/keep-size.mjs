@@ -154,7 +154,7 @@ if source.format=="JPEG":
       "metadata, dimensions, profile and unchanged pixels passed without WebGL",
     );
   }
-  assert.deepEqual(posts, ["/api/restore", "/api/restore", "/api/restore"]);
+  assert.deepEqual(posts, []);
 } finally {
   await browser.close();
 }

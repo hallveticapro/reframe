@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { createRoot } from "react-dom/client";
-import { CircleAlert, Server, ShieldCheck, Undo2, X } from "lucide-react";
+import { CircleAlert, ShieldCheck, Undo2, X } from "lucide-react";
 import { Actions, BatchReview } from "./Actions";
 import { Export } from "./Export";
 import { Header, Help, Privacy, Settings, type Panel } from "./Header";
@@ -143,17 +143,7 @@ function App() {
         <div className="title">
           <h1>{modes[mode][0]}</h1>
           <button className="privacy" onClick={() => setPanel("privacy")}>
-            {s.remote ? (
-              <>
-                <Server />
-                Private server step
-              </>
-            ) : (
-              <>
-                <ShieldCheck />
-                Browser only
-              </>
-            )}
+            <ShieldCheck /> Browser only
           </button>
         </div>
         <input
@@ -309,7 +299,7 @@ function App() {
           row={row}
           original={original}
           onClose={close}
-          onSend={(photo) => {
+          onExport={(photo) => {
             close();
             s.download("snapshot", photo);
           }}

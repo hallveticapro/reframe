@@ -39,13 +39,6 @@ execFileSync("exiftool", [
   "artifacts/IMG_0123.HEIC",
 ]);
 assert.match(await photos.last().getAttribute("accept"), /image\/heic/);
-assert(
-  (
-    await (
-      await page.request.get(new URL("/api/capabilities", page.url()).href)
-    ).json()
-  ).donors.includes("HEIC"),
-);
 assert.equal(
   execFileSync("exiftool", ["-s3", "-FileType", "artifacts/IMG_0123.HEIC"])
     .toString()
@@ -126,10 +119,7 @@ assert.deepEqual(
   ],
   ["Fixture", 4608, 3072, -2, "Prime"],
 );
-assert.deepEqual(
-  uploads.map((url) => new URL(url).pathname),
-  ["/api/restore"],
-);
+assert.deepEqual(uploads, []);
 await page.getByRole("button", { name: "Original options" }).click();
 await page
   .getByRole("button", { name: "Remove original", exact: true })
@@ -168,7 +158,7 @@ assert a.convert("RGBA").tobytes()==b.convert("RGBA").tobytes()`,
   await result.path(),
   await file.path(),
 ]);
-assert.equal(uploads.length, 1);
+assert.deepEqual(uploads, []);
 await photos.last().setInputFiles(original);
 await page.getByText(/Includes precise/).waitFor();
 await page.locator(".primary:enabled").waitFor();

@@ -2,7 +2,7 @@ const crc = Array.from({ length: 256 }, (_, c) => {
   for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
   return c;
 });
-export function inspect(b: Uint8Array, original = false) {
+export function inspect(b: Uint8Array, original = false, parts?: Uint8Array[]) {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength),
     n = b.length;
   const str = (i: number, l: number) =>
@@ -83,6 +83,11 @@ export function inspect(b: Uint8Array, original = false) {
       if (m === 226 && str(i + 2, 11) === "ICC_PROFILE") profile = true;
       if (!original && m === 226 && str(i + 2, 4) === "MPF\0")
         throw Error("Multiple images detected. Choose one still.");
+      if (parts && !pixels) {
+        if (m === 218) parts.push(b.subarray(i - 2));
+        else if (m < 224 || m === 226 || m === 238)
+          parts.push(b.subarray(i - 2, i + len));
+      }
       scan = m === 218;
       if (scan) pixels++;
       i += len;
@@ -99,6 +104,8 @@ export function inspect(b: Uint8Array, original = false) {
         d = i + 8;
       i = d + l + (l % 2);
       check(i <= n);
+      if (["VP8 ", "VP8L", "ALPH", "ICCP"].includes(t))
+        parts?.push(b.subarray(d - 8, d + l));
       if (t === "ICCP") profile = true;
       if (t === "ALPH") alpha = true;
       if (t === "VP8X") {

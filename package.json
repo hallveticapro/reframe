@@ -1,15 +1,15 @@
 {
   "name": "reframe",
-  "version": "1.1.0",
-  "description": "A private photo workspace for browser upscaling and verified capture metadata transfers.",
+  "version": "2.0.0",
+  "description": "Private on-device photo processing and camera metadata transfer.",
   "scripts": {
-    "test": "node --test tests/core.mjs",
-    "build": "tsc --noEmit && vite build",
-    "dev": "vite",
+    "test": "node --test tests/core.mjs tests/capture.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/check-pages.mjs",
     "lint": "prettier --check 'src/*.{ts,tsx,css}' 'tests/*.mjs' index.html && tsc --noEmit --noUnusedLocals --noUnusedParameters",
-    "test:browser": "node tests/browser.mjs && node tests/pair.mjs && node tests/keep-size.mjs && node tests/workspace.mjs && node tests/theme.mjs && node tests/resilience.mjs && node tests/mobile.mjs && node tests/viewer.mjs && node tests/accessibility.mjs",
+    "test:browser": "node tests/browser.mjs && node tests/pair.mjs && node tests/keep-size.mjs && node tests/workspace.mjs && node tests/theme.mjs && node tests/resilience.mjs && node tests/mobile.mjs && node tests/viewer.mjs && node tests/accessibility.mjs && node tests/transfer.mjs",
     "test:webkit": "WEBKIT=1 node tests/keep-size.mjs && WEBKIT=1 node tests/workspace.mjs && WEBKIT=1 node tests/theme.mjs && WEBKIT=1 node tests/mobile.mjs",
-    "test:webkit:gpu": "WEBKIT=1 SMALL=1 node tests/browser.mjs && WEBKIT=1 node tests/pair.mjs && WEBKIT=1 node tests/viewer.mjs"
+    "test:webkit:gpu": "WEBKIT=1 SMALL=1 node tests/browser.mjs && WEBKIT=1 node tests/pair.mjs && WEBKIT=1 node tests/viewer.mjs",
+    "preview": "vite preview --host 127.0.0.1 --port 8080"
   },
   "repository": {
     "type": "git",
@@ -22,8 +22,10 @@
   "homepage": "https://github.com/hallveticapro/reframe#readme",
   "type": "module",
   "dependencies": {
+    "@6over3/zeroperl-ts": "1.0.10",
     "@fontsource-variable/dm-sans": "5.3.1",
     "exifr": "7.1.3",
+    "exiftool-vendored.pl": "13.42.0",
     "fflate": "0.8.4",
     "lucide-react": "1.96.0",
     "react": "19.3.1",

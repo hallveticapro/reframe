@@ -1,0 +1,161 @@
+import { MemoryFileSystem, ZeroPerl } from "@6over3/zeroperl-ts";
+import script from "exiftool-vendored.pl/bin/exiftool?raw";
+import { transfer } from "./capture";
+import fields from "./fields.json";
+import { inspect } from "./parse";
+import type { Tags } from "./model";
+import type { MetadataJob, Output } from "./localMetadata";
+async function processFile({
+  engine,
+  original,
+  target,
+  policy,
+}: MetadataJob): Promise<Output> {
+  const fs = new MemoryFileSystem({ "/": "" });
+  fs.addFile("/exiftool", script);
+  if (original) fs.addFile("/original", original);
+  let out = "",
+    err = "";
+  const decoder = new TextDecoder();
+  const text = (chunk: string | Uint8Array) =>
+    typeof chunk === "string" ? chunk : decoder.decode(chunk, { stream: true });
+  const perl = await ZeroPerl.create({
+    fileSystem: fs,
+    fetch: async () => new Response(engine),
+    stdout: (chunk) => {
+      out += text(chunk);
+      if (out.length > 2097152)
+        throw Error("Metadata exceeds the preview limit.");
+    },
+    stderr: (chunk) => {
+      if (err.length < 4096)
+        err +=
+          typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk);
+    },
+  });
+  async function run(args: string[]) {
+    out = err = "";
+    await perl.reset();
+    const result = await perl.runFile("/exiftool", ["-config", "", ...args]);
+    perl.flush();
+    if (!result.success || result.exitCode !== 0)
+      throw Error(
+        "Couldn’t process metadata. Try a different original or a smaller edit.",
+      );
+    return out;
+  }
+  async function read(path: string, ...options: string[]): Promise<Tags> {
+    const [tags] = JSON.parse(
+      await run(["-j", "-G1", "-a", "-s", "-struct", ...options, path]),
+    );
+    return Object.fromEntries(
+      Object.entries(tags).filter(
+        ([k]) => k.includes(":") && !/^(System|ExifTool):/.test(k),
+      ),
+    );
+  }
+  if (!target) {
+    const raw = await read("/original", "-n", "-u"),
+      display = await read("/original", "-u");
+    const binaryBytes = Object.fromEntries(
+      Object.entries(raw).flatMap(([key, v]) => {
+        const m = typeof v === "string" && /^\(Binary data (\d+) bytes/.exec(v);
+        return m ? [[key, Number(m[1])]] : [];
+      }),
+    );
+    return {
+      file: new Blob(
+        [
+          JSON.stringify(
+            {
+              raw,
+              display,
+              private: true,
+              policy: 2,
+              binaryBytes,
+              unmapped: Object.keys(raw).filter(
+                (k) => !fields.all_fields.includes(k),
+              ),
+            },
+            null,
+            2,
+          ),
+        ],
+        { type: "application/json" },
+      ),
+    };
+  }
+  if (!policy) throw Error("Choose a metadata operation.");
+  const parts: Uint8Array[] = [];
+  const facts = inspect(
+    new Uint8Array(await target.arrayBuffer()),
+    false,
+    parts,
+  );
+  const path = "/target." + facts.format,
+    output = "/result." + facts.format;
+  fs.addFile(path, target);
+  const before = await read(path, "-n");
+  if (
+    facts.containers ||
+    facts.hint ||
+    Object.keys(before).some((k) =>
+      /DigitalSourceType|aiinfo|generative|c2pa|jumbf/i.test(k),
+    )
+  )
+    throw Error("Possible signed content or disclosure. Keep the file intact.");
+  const tags = original ? await read("/original", "-n") : {};
+  const { args, report } = transfer(tags, policy, facts.format);
+  if (!policy.clean)
+    args.push(
+      "-ExifIFD:ExifImageWidth=" + facts.w,
+      "-ExifIFD:ExifImageHeight=" + facts.h,
+    );
+  await run(["-n", ...args, "-o", output, path]);
+  const warning = err
+    .split("\n")
+    .some((s) => s.trim() && !s.startsWith("No such signal:"));
+  const node = fs.lookup(output);
+  if (!node || node.type !== "file")
+    throw Error("Could not save the metadata changes.");
+  const after = await read(output, "-n");
+  const result =
+    node.content instanceof Blob
+      ? node.content
+      : new Blob([new Uint8Array(node.content)]);
+  const check: Uint8Array[] = [];
+  const saved = inspect(
+    new Uint8Array(await result.arrayBuffer()),
+    false,
+    check,
+  );
+  if (
+    facts.format !== saved.format ||
+    facts.w !== saved.w ||
+    facts.h !== saved.h ||
+    before["IFD0:Orientation"] !== after["IFD0:Orientation"] ||
+    parts.length !== check.length ||
+    parts.some(
+      (part, i) =>
+        part.length !== check[i].length ||
+        part.some((v, j) => v !== check[i][j]),
+    ) ||
+    (!policy.clean &&
+      (after["ExifIFD:ExifImageWidth"] !== facts.w ||
+        after["ExifIFD:ExifImageHeight"] !== facts.h))
+  )
+    throw Error("Image data or orientation changed. No file was saved.");
+  return { file: result, report: report(before, after, warning) };
+}
+onmessage = async ({ data }) => {
+  try {
+    postMessage(await processFile(data));
+  } catch (error) {
+    postMessage({
+      error:
+        error instanceof Error && error.constructor === Error
+          ? error.message
+          : "Could not finish metadata locally. Try a smaller photo or reload Reframe.",
+    });
+  }
+};

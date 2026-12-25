@@ -1,0 +1,307 @@
+{
+  "equipment": [
+    "ExifIFD:ApertureValue",
+    "ExifIFD:Contrast",
+    "ExifIFD:CreateDate",
+    "ExifIFD:DateTimeOriginal",
+    "ExifIFD:DigitalZoomRatio",
+    "ExifIFD:ExposureCompensation",
+    "ExifIFD:ExposureMode",
+    "ExifIFD:ExposureProgram",
+    "ExifIFD:ExposureTime",
+    "ExifIFD:FNumber",
+    "ExifIFD:Flash",
+    "ExifIFD:FocalLength",
+    "ExifIFD:FocalLengthIn35mmFormat",
+    "ExifIFD:ISO",
+    "ExifIFD:LensInfo",
+    "ExifIFD:LensMake",
+    "ExifIFD:LensModel",
+    "ExifIFD:LightSource",
+    "ExifIFD:MeteringMode",
+    "ExifIFD:OffsetTimeDigitized",
+    "ExifIFD:OffsetTimeOriginal",
+    "ExifIFD:Saturation",
+    "ExifIFD:SceneCaptureType",
+    "ExifIFD:Sharpness",
+    "ExifIFD:ShutterSpeedValue",
+    "ExifIFD:SubSecTimeDigitized",
+    "ExifIFD:SubSecTimeOriginal",
+    "ExifIFD:SubjectDistance",
+    "ExifIFD:WhiteBalance",
+    "IFD0:Make",
+    "IFD0:Model",
+    "XMP-exif:DateTimeOriginal"
+  ],
+  "descriptions": [
+    "IFD0:Artist",
+    "IFD0:Copyright",
+    "IFD0:ImageDescription",
+    "XMP-dc:Creator",
+    "XMP-dc:Description",
+    "XMP-dc:Rights",
+    "XMP-dc:Subject",
+    "XMP-dc:Title",
+    "XMP-xmp:Rating"
+  ],
+  "identifiers": [
+    "ExifIFD:LensSerialNumber",
+    "ExifIFD:OwnerName",
+    "ExifIFD:SerialNumber"
+  ],
+  "places": [
+    "XMP-iptcCore:CountryCode",
+    "XMP-iptcCore:Location",
+    "XMP-photoshop:City",
+    "XMP-photoshop:Country",
+    "XMP-photoshop:State"
+  ],
+  "coordinates": [
+    "GPS:GPSLatitude",
+    "GPS:GPSLatitudeRef",
+    "GPS:GPSLongitude",
+    "GPS:GPSLongitudeRef"
+  ],
+  "gps_pairs": [
+    [
+      "GPS:GPSAltitude",
+      "GPS:GPSAltitudeRef"
+    ],
+    [
+      "GPS:GPSDateStamp",
+      "GPS:GPSTimeStamp"
+    ],
+    [
+      "GPS:GPSImgDirection",
+      "GPS:GPSImgDirectionRef"
+    ],
+    [
+      "GPS:GPSSpeed",
+      "GPS:GPSSpeedRef"
+    ],
+    [
+      "GPS:GPSTrack",
+      "GPS:GPSTrackRef"
+    ]
+  ],
+  "gps": [
+    "GPS:GPSAltitude",
+    "GPS:GPSAltitudeRef",
+    "GPS:GPSDateStamp",
+    "GPS:GPSHPositioningError",
+    "GPS:GPSImgDirection",
+    "GPS:GPSImgDirectionRef",
+    "GPS:GPSLatitude",
+    "GPS:GPSLatitudeRef",
+    "GPS:GPSLongitude",
+    "GPS:GPSLongitudeRef",
+    "GPS:GPSMapDatum",
+    "GPS:GPSSpeed",
+    "GPS:GPSSpeedRef",
+    "GPS:GPSTimeStamp",
+    "GPS:GPSTrack",
+    "GPS:GPSTrackRef"
+  ],
+  "iptc": {
+    "IPTC:Keywords": "XMP-dc:Subject",
+    "IPTC:By-line": "XMP-dc:Creator",
+    "IPTC:CopyrightNotice": "XMP-dc:Rights",
+    "IPTC:Caption-Abstract": "XMP-dc:Description",
+    "IPTC:ObjectName": "XMP-dc:Title",
+    "IPTC:City": "XMP-photoshop:City",
+    "IPTC:Province-State": "XMP-photoshop:State",
+    "IPTC:Country-PrimaryLocationName": "XMP-photoshop:Country",
+    "IPTC:Country-PrimaryLocationCode": "XMP-iptcCore:CountryCode",
+    "IPTC:Sub-location": "XMP-iptcCore:Location"
+  },
+  "structured_places": [
+    "IPTC:City",
+    "IPTC:Country-PrimaryLocationCode",
+    "IPTC:Country-PrimaryLocationName",
+    "IPTC:Province-State",
+    "IPTC:Sub-location",
+    "XMP-iptcCore:CountryCode",
+    "XMP-iptcCore:Location",
+    "XMP-photoshop:City",
+    "XMP-photoshop:Country",
+    "XMP-photoshop:State"
+  ],
+  "clean_ids": [
+    "ExifIFD:LensSerialNumber",
+    "ExifIFD:OwnerName",
+    "ExifIFD:SerialNumber",
+    "XMP-aux:LensSerialNumber",
+    "XMP-aux:OwnerName",
+    "XMP-aux:SerialNumber",
+    "XMP-exifEX:LensSerialNumber",
+    "XMP-exifEX:OwnerName",
+    "XMP-exifEX:SerialNumber"
+  ],
+  "aliases": {
+    "IFD0:Make": [
+      "XMP-tiff:Make"
+    ],
+    "IFD0:Model": [
+      "XMP-tiff:Model"
+    ],
+    "ExifIFD:LensMake": [
+      "XMP-exifEX:LensMake"
+    ],
+    "ExifIFD:LensModel": [
+      "XMP-exifEX:LensModel",
+      "XMP-aux:Lens",
+      "Canon:LensModel",
+      "Nikon:LensModel"
+    ],
+    "ExifIFD:ExposureTime": [
+      "XMP-exif:ExposureTime"
+    ],
+    "ExifIFD:FNumber": [
+      "XMP-exif:FNumber"
+    ],
+    "ExifIFD:ISO": [
+      "XMP-exif:ISO"
+    ],
+    "ExifIFD:FocalLength": [
+      "XMP-exif:FocalLength"
+    ],
+    "ExifIFD:ExposureProgram": [
+      "XMP-exif:ExposureProgram"
+    ],
+    "ExifIFD:ExposureMode": [
+      "XMP-exif:ExposureMode"
+    ],
+    "ExifIFD:WhiteBalance": [
+      "XMP-exif:WhiteBalance"
+    ],
+    "ExifIFD:SerialNumber": [
+      "XMP-exifEX:SerialNumber",
+      "XMP-aux:SerialNumber"
+    ],
+    "ExifIFD:LensSerialNumber": [
+      "XMP-exifEX:LensSerialNumber",
+      "XMP-aux:LensSerialNumber"
+    ],
+    "ExifIFD:OwnerName": [
+      "XMP-exifEX:OwnerName",
+      "XMP-aux:OwnerName"
+    ]
+  },
+  "credits": {
+    "IFD0:Artist": [
+      "XMP-dc:Creator",
+      "IPTC:By-line"
+    ],
+    "IFD0:Copyright": [
+      "XMP-dc:Rights",
+      "IPTC:CopyrightNotice"
+    ],
+    "IFD0:ImageDescription": [
+      "XMP-dc:Description",
+      "IPTC:Caption-Abstract"
+    ]
+  },
+  "xmp_coordinates": [
+    "XMP-exif:GPSLatitude",
+    "XMP-exif:GPSLongitude"
+  ],
+  "all_fields": [
+    "Canon:LensModel",
+    "ExifIFD:ApertureValue",
+    "ExifIFD:Contrast",
+    "ExifIFD:CreateDate",
+    "ExifIFD:DateTimeOriginal",
+    "ExifIFD:DigitalZoomRatio",
+    "ExifIFD:ExposureCompensation",
+    "ExifIFD:ExposureMode",
+    "ExifIFD:ExposureProgram",
+    "ExifIFD:ExposureTime",
+    "ExifIFD:FNumber",
+    "ExifIFD:Flash",
+    "ExifIFD:FocalLength",
+    "ExifIFD:FocalLengthIn35mmFormat",
+    "ExifIFD:ISO",
+    "ExifIFD:LensInfo",
+    "ExifIFD:LensMake",
+    "ExifIFD:LensModel",
+    "ExifIFD:LensSerialNumber",
+    "ExifIFD:LightSource",
+    "ExifIFD:MeteringMode",
+    "ExifIFD:OffsetTimeDigitized",
+    "ExifIFD:OffsetTimeOriginal",
+    "ExifIFD:OwnerName",
+    "ExifIFD:Saturation",
+    "ExifIFD:SceneCaptureType",
+    "ExifIFD:SerialNumber",
+    "ExifIFD:Sharpness",
+    "ExifIFD:ShutterSpeedValue",
+    "ExifIFD:SubSecTimeDigitized",
+    "ExifIFD:SubSecTimeOriginal",
+    "ExifIFD:SubjectDistance",
+    "ExifIFD:WhiteBalance",
+    "GPS:GPSAltitude",
+    "GPS:GPSAltitudeRef",
+    "GPS:GPSDateStamp",
+    "GPS:GPSHPositioningError",
+    "GPS:GPSImgDirection",
+    "GPS:GPSImgDirectionRef",
+    "GPS:GPSLatitude",
+    "GPS:GPSLatitudeRef",
+    "GPS:GPSLongitude",
+    "GPS:GPSLongitudeRef",
+    "GPS:GPSMapDatum",
+    "GPS:GPSSpeed",
+    "GPS:GPSSpeedRef",
+    "GPS:GPSTimeStamp",
+    "GPS:GPSTrack",
+    "GPS:GPSTrackRef",
+    "IFD0:Artist",
+    "IFD0:Copyright",
+    "IFD0:ImageDescription",
+    "IFD0:Make",
+    "IFD0:Model",
+    "IPTC:By-line",
+    "IPTC:Caption-Abstract",
+    "IPTC:City",
+    "IPTC:CopyrightNotice",
+    "IPTC:Country-PrimaryLocationCode",
+    "IPTC:Country-PrimaryLocationName",
+    "IPTC:Keywords",
+    "IPTC:ObjectName",
+    "IPTC:Province-State",
+    "IPTC:Sub-location",
+    "Nikon:LensModel",
+    "XMP-aux:Lens",
+    "XMP-aux:LensSerialNumber",
+    "XMP-aux:OwnerName",
+    "XMP-aux:SerialNumber",
+    "XMP-dc:Creator",
+    "XMP-dc:Description",
+    "XMP-dc:Rights",
+    "XMP-dc:Subject",
+    "XMP-dc:Title",
+    "XMP-exif:DateTimeOriginal",
+    "XMP-exif:ExposureMode",
+    "XMP-exif:ExposureProgram",
+    "XMP-exif:ExposureTime",
+    "XMP-exif:FNumber",
+    "XMP-exif:FocalLength",
+    "XMP-exif:GPSLatitude",
+    "XMP-exif:GPSLongitude",
+    "XMP-exif:ISO",
+    "XMP-exif:WhiteBalance",
+    "XMP-exifEX:LensMake",
+    "XMP-exifEX:LensModel",
+    "XMP-exifEX:LensSerialNumber",
+    "XMP-exifEX:OwnerName",
+    "XMP-exifEX:SerialNumber",
+    "XMP-iptcCore:CountryCode",
+    "XMP-iptcCore:Location",
+    "XMP-photoshop:City",
+    "XMP-photoshop:Country",
+    "XMP-photoshop:State",
+    "XMP-tiff:Make",
+    "XMP-tiff:Model",
+    "XMP-xmp:Rating"
+  ]
+}

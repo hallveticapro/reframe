@@ -136,7 +136,7 @@ await page
   .last()
   .setInputFiles(await file("original.png"));
 const failed = [];
-await page.route("**/api/restore", async (route) => {
+await page.route("**/*.wasm", async (route) => {
   failed.push(route.request().url());
   await route.abort();
 });
@@ -159,7 +159,7 @@ await page
   .getByRole("button", { name: "Retry restoration", exact: true })
   .waitFor();
 assert.equal(failed.length, 2);
-await page.unroute("**/api/restore");
+await page.unroute("**/*.wasm");
 await page.reload({ waitUntil: "networkidle" });
 const posts = [];
 page.on("request", (r) => {

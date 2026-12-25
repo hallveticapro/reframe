@@ -98,7 +98,7 @@ function ExportSettings({
             </h2>
             <p>
               Compare available metadata here. You can also request a private
-              JSON file with the full server inspection.
+              JSON file with the full local inspection.
             </p>
           </>
         )}

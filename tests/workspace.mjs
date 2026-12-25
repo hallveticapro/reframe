@@ -74,13 +74,22 @@ try {
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("request", (r) => {
+  context.on("request", (r) => {
     if (
       new URL(r.url()).protocol.startsWith("http") &&
       new URL(r.url()).origin !== new URL(base).origin
     )
       errors.push("Unexpected external request");
-    if (r.method() === "POST") requests.push(new URL(r.url()).pathname);
+    const url = new URL(r.url());
+    if (
+      url.protocol.startsWith("http") &&
+      (r.method() !== "GET" ||
+        url.search ||
+        !/^\/(?:assets\/[\w.-]+\.(?:js|wasm|css|woff2)|samples\/[\w.-]+\.jpg|icon.svg|manifest.webmanifest|apple-touch-icon.png|favicon.ico)?$/.test(
+          url.pathname,
+        ))
+    )
+      requests.push(url.pathname);
   });
   await page.goto(base);
   const button = (name) => page.getByRole("button", { name, exact: true });
@@ -142,7 +151,7 @@ try {
   await page.getByText(/1 unpaired copy keeps all metadata/).waitFor();
   await action.click();
   await page.getByText(/all existing metadata, including any GPS/).waitFor();
-  assert.equal(requests.length, 1);
+  assert.equal(requests.length, 0);
   await button("Include unchanged copies").click();
   await button("Download ZIP").waitFor({ timeout: 40000 });
   const guard = () =>
@@ -174,7 +183,7 @@ try {
   assert.equal(c.GPSLongitude, -5);
   assert.deepEqual(Buffer.from(files[names[2]]), photo("gamma.webp").buffer);
   assert.equal(await guard(), false);
-  assert.deepEqual(requests, ["/api/restore", "/api/restore", "/api/restore"]);
+  assert.deepEqual(requests, []);
   console.log(
     "Original selection, replacement, location warning, mixed batch isolation, export recovery and ZIP contents passed",
   );
@@ -226,9 +235,9 @@ try {
     .getByRole("dialog")
     .getByRole("button", { name: "Private JSON", exact: true })
     .click();
-  assert.equal(requests.at(-1), "/api/clean");
+  assert.deepEqual(requests, []);
   const json = JSON.parse(
-    await download(page.getByRole("button", { name: /Send edit/ })),
+    await download(page.getByRole("button", { name: /Download edit/ })),
   );
   assert.equal(json.raw["IFD0:Model"], "Test C");
   assert.equal(json.private, true);
@@ -240,11 +249,7 @@ try {
   assert.equal(restored.Model, "Test A");
   assert.equal(restored.GPSLongitude, undefined);
   assert.equal(restored.MIMEType, "image/webp");
-  assert.deepEqual(requests.slice(3), [
-    "/api/clean",
-    "/api/inspect",
-    "/api/restore",
-  ]);
+  assert.deepEqual(requests, []);
   assert.deepEqual(errors, []);
   console.log(
     "Clean, read-only comparison, private snapshot, WebP credits and Restore only passed",

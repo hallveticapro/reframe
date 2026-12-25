@@ -87,7 +87,7 @@ export function useWorkspace() {
       ? sourceFor(row)
       : originals.find((p) => p.id === gallery.preview) || originals[0];
   const paired = restores(mode) ? rows.filter((r) => r.originalId).length : 0;
-  const remote = mode === "Clean" || !!paired;
+
   const batch = rows.length > 1;
   const busy = !!job;
   const reading =
@@ -451,7 +451,6 @@ export function useWorkspace() {
     job,
     busy,
     mode,
-    remote,
     prefs,
     policy,
     dark,

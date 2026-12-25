@@ -239,24 +239,24 @@ export function Snapshot({
   row,
   original,
   onClose,
-  onSend,
+  onExport,
 }: {
   row?: Row;
   original?: Photo;
   onClose: () => void;
-  onSend: (photo: Photo) => void;
+  onExport: (photo: Photo) => void;
 }) {
   return (
     <Dialog title="Download private metadata" onClose={onClose}>
       <div className="prose">
         <p>
-          Send one photo to your Unraid server to extract raw and formatted
-          metadata. The JSON may contain exact coordinates, serial numbers and
-          private notes, even with location turned off.
+          Extract raw and formatted metadata. The JSON may contain exact
+          coordinates, serial numbers and private notes, even with location
+          turned off.
         </p>
         <p>
-          Working files are deleted after extraction. Keep the original to
-          preserve any binary data.
+          Processing stays in your browser. Keep the original to preserve any
+          binary data.
         </p>
         {([original, row] as const).map(
           (p, i) =>
@@ -265,11 +265,11 @@ export function Snapshot({
                 className="list-choice"
                 key={p.id}
                 disabled={p.state !== "ready"}
-                onClick={() => onSend(p)}
+                onClick={() => onExport(p)}
               >
                 <Thumbnail photo={p} />
                 <span>
-                  Send {i ? "edit" : "original"} &amp; download
+                  Download {i ? "edit" : "original"} JSON
                   <small className="truncate">{p.file.name}</small>
                 </span>
                 <ChevronRight />

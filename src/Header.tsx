@@ -11,7 +11,6 @@ import {
   Monitor,
   Moon,
   RotateCcw,
-  Server,
   Settings2,
   ShieldCheck,
   Sun,
@@ -282,23 +281,12 @@ export function Privacy({ onClose }: { onClose: () => void }) {
           On this device
         </h3>
         <p>
-          Opening files, previewing capture details and upscaling happen in your
-          browser. Finishing without an original keeps your photo here. Closing
-          this tab clears the workspace.
-        </p>
-        <h3>
-          <Server />
-          On your Unraid server
-        </h3>
-        <p>
-          Paired exports send the camera original and the rendered photo to
-          restore metadata. At 1× or in Restore only, the original and the
-          unchanged edit are sent instead. Clean only sends the target. A
-          private JSON request sends only the file you select.
+          Your photos stay in this browser. Reframe reads, upscales, cleans and
+          copies camera data locally. Closing the tab clears this workspace.
         </p>
         <p>
-          Temporary working files are removed when each job ends. No third-party
-          image processing, analytics or photo library.
+          The first metadata export downloads the processing engine. No photos
+          or metadata are sent with that download.
         </p>
         <h3>
           <LockKeyhole />
