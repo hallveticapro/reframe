@@ -80,12 +80,15 @@ function useTheme(prefs: Preferences) {
     systemTheme.addEventListener("change", changed);
     return () => systemTheme.removeEventListener("change", changed);
   }, []);
-  useLayoutEffect(() => {
+  useLayoutEffect(() => applyTheme(dark), [dark]);
+  useEffect(() => {
     try {
-      localStorage.setItem("reframe", JSON.stringify(prefs));
+      const selected = JSON.stringify(prefs);
+      if (selected === JSON.stringify(defaults))
+        localStorage.removeItem("reframe");
+      else localStorage.setItem("reframe", selected);
     } catch {}
-    applyTheme(dark);
-  }, [dark, prefs]);
+  }, [prefs]);
   return dark;
 }
 
