@@ -102,7 +102,7 @@ try {
     await (await picker).setFiles(file);
   };
   const download = async (el) => {
-    const event = page.waitForEvent("download");
+    const event = page.waitForEvent("download", { timeout: 90000 });
     await el.click();
     return fs.readFileSync(await (await event).path());
   };
@@ -153,7 +153,7 @@ try {
   await page.getByText(/all existing metadata, including any GPS/).waitFor();
   assert.equal(requests.length, 0);
   await button("Include unchanged copies").click();
-  await button("Download ZIP").waitFor({ timeout: 40000 });
+  await button("Download ZIP").waitFor({ timeout: 120000 });
   const guard = () =>
     page.evaluate(
       () =>

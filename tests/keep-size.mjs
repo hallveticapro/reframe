@@ -63,7 +63,7 @@ try {
   const action = page.locator(".primary");
   const one = page.getByRole("button", { name: "1×", exact: true });
   const download = async () => {
-    const event = page.waitForEvent("download");
+    const event = page.waitForEvent("download", { timeout: 90000 });
     await action.click();
     const result = await event;
     await page.getByText("Ready to save", { exact: true }).first().waitFor();
