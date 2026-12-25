@@ -1,0 +1,27 @@
+name: Report a problem
+description: Tell us how to reproduce a problem with a synthetic image.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Leave out photos, filenames, real metadata, private JSON, coordinates and credentials.
+        For security issues, [send a private report](https://github.com/hallveticapro/reframe/security/advisories/new).
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Safari on iPhone, Chrome on Windows, or similar
+    validations:
+      required: true
+  - type: input
+    id: formats
+    attributes:
+      label: Formats and approximate image sizes
+      placeholder: 1200 × 900 JPEG edit with a 12 MP HEIC original
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened?
+      description: Include the tool, scale, steps, expected result and actual result. Use made-up examples.
+    validations:
+      required: true

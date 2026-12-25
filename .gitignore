@@ -4,7 +4,10 @@ dist/
 __pycache__/
 .pytest_cache/
 .env
+.env.*
+!.env.example
 artifacts/
 .impeccable/
 .wrangler/
 .dev.vars
+.dev.vars.*

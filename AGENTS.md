@@ -1,3 +1,10 @@
 # Reframe maintenance
 
-Read PRD.md, ARCHITECTURE.md and docs/TRACEABILITY.md before changing processing. Preserve the upstream file byte-for-byte. Treat all photos and metadata as sensitive. Use only synthetic fixtures. Keep the default donor-free path local. Never weaken Access or silently drop signed content. Re-run README checks and update the traceability evidence for changed behavior. Verify the production digest before deploying. Do not commit local credentials or captured user data.
+Read [PRD.md](PRD.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [the acceptance matrix](docs/TRACEABILITY.md) before changing processing. The matrix identifies the later decisions that replaced the original server design.
+
+- Preserve the specification and upstream `src/anime.cjs` byte for byte. `tests/core.mjs` checks the upstream fingerprint. Extend the adapter in `src/render.ts` instead of editing the upstream file.
+- Keep all photo operations in the browser. Treat photos, filenames and metadata as sensitive. Use synthetic fixtures only. Keep credentials, local settings, screenshots of personal data and private reports out of Git and test output.
+- Keep Finish at 3× by default. Its 1× path preserves the image encoding. The edit always supplies the pixels. Only the paired original supplies optional capture fields.
+- Preserve recognized source labels and leave signatures on their original files. A derivative must never claim the signature of its source. Do not block a photo for containing Content Credentials.
+- Use the [README checks](README.md#verification) for the affected paths and update the acceptance evidence. Verify both engines when changing the workspace, browser workers or processing. Check dropdown text and arrow clearance at narrow and desktop widths.
+- Follow [Release and recovery](docs/DEPLOYMENT.md) for an authorized deployment. Verify the prior production digest and rollback target before publishing. Ship only the reviewed static build. Never weaken Access or other infrastructure controls.
