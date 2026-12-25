@@ -4,8 +4,9 @@ import { zipSync, unzipSync, strFromU8 } from "fflate";
 import exifr from "exifr";
 import { render, analyze, decode } from "./engine";
 import "./style.css";
+import { fingerprint, suggest } from "./similarity";
 type Tags = Record<string, unknown>;
-type Photo = { file: File; url: string; tags: Tags };
+type Photo = { fingerprint?: boolean[]; file: File; url: string; tags: Tags };
 type Row = Photo & {
   original?: Photo;
   w?: number;
@@ -208,7 +209,7 @@ function App() {
       T("Photo too large for this slot.");
       return;
     }
-    const photos = files.map((file) => ({
+    const photos: Photo[] = files.map((file) => ({
       file,
       url: URL.createObjectURL(file),
       tags: {} as Tags,
@@ -242,6 +243,7 @@ function App() {
           w: im.width,
           h: im.height,
           tags: await metadata(r.file),
+          fingerprint: await fingerprint(im).catch(() => undefined),
           status: "Ready",
         });
       } catch (e) {
@@ -253,6 +255,10 @@ function App() {
     if (donor)
       for (const p of photos) {
         p.tags = await metadata(p.file);
+        if (all.length > 1 || pool.length > 1)
+          p.fingerprint = await analyze(p.file)
+            .then(() => fingerprint(p.file))
+            .catch(() => undefined);
         refresh();
       }
   }
@@ -348,6 +354,20 @@ function App() {
           )
             throw Error("Restoration integrity check failed");
         }
+        r.report = {
+          ...r.report,
+          containers: {
+            edited: r.containers,
+            rendered: rendering ? info.containers : null,
+            privacyCleanup: clean ? 0 : null,
+            final: 0,
+          },
+          restoration: d
+            ? "Reviewed"
+            : clean
+              ? "Not requested"
+              : "Skipped · no original supplied",
+        };
         r.final = await metadata(blob);
         stage(
           r.report?.status === "partial"
@@ -400,6 +420,13 @@ function App() {
       add(e.dataTransfer.files, donor);
     },
   });
+  const candidate =
+    row && !row.original
+      ? suggest<Photo>(
+          row,
+          donors.filter((p) => !rows.some((r) => r.original === p)),
+        )
+      : undefined;
   const d = row?.original,
     server = clean || (restore && rows.some((r) => r.original)),
     columns = [d?.tags, row?.tags, row?.final];
@@ -407,7 +434,16 @@ function App() {
     <>
       <header>
         <div className="brand">
-          <img src="/icon.svg" width="34" alt="" />
+          <svg width="34" aria-hidden="true" viewBox="0 0 48 48">
+            <rect width="48" height="48" rx="13" fill="var(--accent)" />
+            <path
+              d="M10 25V11h14m14 12v14H24M17 31l14-14m-10 0h10v10"
+              fill="none"
+              stroke="var(--ink)"
+              strokeWidth="4"
+              strokeLinejoin="round"
+            />
+          </svg>
           Reframe
         </div>
         <nav>
@@ -653,6 +689,29 @@ function App() {
                         </option>
                       ))}
                     </select>
+                    {candidate && (
+                      <div>
+                        <p>Possible match · {candidate.file.name}</p>
+                        <div className="line">
+                          <img
+                            width="110"
+                            src={row.url}
+                            alt="Edited candidate"
+                          />
+                          <img
+                            width="110"
+                            src={candidate.url}
+                            alt="Original candidate"
+                          />
+                        </div>
+                        <button
+                          disabled={busy}
+                          onClick={() => assign(row, candidate)}
+                        >
+                          Confirm pair
+                        </button>
+                      </div>
+                    )}
                     {d && (
                       <>
                         <div className="line">
@@ -786,7 +845,11 @@ function App() {
               <div className="action">
                 <button
                   className="primary"
-                  disabled={!busy && !rows.some((r) => r.w && !r.result)}
+                  disabled={
+                    !busy &&
+                    (rows.some((r) => r.status === "Inspecting") ||
+                      !rows.some((r) => r.w && !r.result))
+                  }
                   onClick={() =>
                     busy ? controller.current.abort() : processRows(rows)
                   }

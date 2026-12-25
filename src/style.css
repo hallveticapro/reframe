@@ -14,14 +14,29 @@
   color-scheme: light;
 }
 :root[data-theme="Dark"] {
-  --bg: #141615;
-  --panel: #1e211f;
-  --text: #f2f4ec;
-  --muted: #adb3a9;
-  --border: #383d38;
-  --soft: #292d29;
-  --marked: #c1ef66;
+  --bg: hsl(255 30% 6%);
+  --panel: hsl(252 25% 9%);
+  --soft: hsl(252 22% 13%);
+  --border: hsl(252 18% 18%);
+  --accent: #a66bff;
+  --marked: #bc92ff;
+  --text: #f1eff7;
+  --muted: #aaa5b9;
+  --ink: #120b20;
+  --status: #e6a4c9;
+  --hover: #bc92ff;
   color-scheme: dark;
+}
+:root[data-theme="Dark"] .empty b {
+  background: var(--accent);
+  color: var(--ink);
+}
+:root[data-theme="Dark"] .empty:hover b {
+  background: var(--hover);
+}
+:focus-visible {
+  outline: 2px solid var(--marked);
+  outline-offset: 3px;
 }
 * {
   box-sizing: border-box;
@@ -119,7 +134,7 @@ p,
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #79af3b;
+  background: var(--status, #79af3b);
   margin-right: 8px;
 }
 .workspace {
@@ -214,7 +229,7 @@ p {
   min-height: 56px;
 }
 .primary:hover {
-  background: #acd94e;
+  background: var(--hover, #acd94e);
 }
 .scales {
   display: grid;

@@ -28,6 +28,7 @@ Open http://localhost:8080. Rebuild after client edits. In another shell activat
 | Chromium reference differential and batch | node tests/browser.mjs |
 | WebKit small reference suite | WEBKIT=1 SMALL=1 node tests/browser.mjs |
 | Paired download and donor removal | node tests/pair.mjs |
+| Dark mode and control clearances | node tests/theme.mjs |
 | Container smoke after stopping local Uvicorn | docker compose up -d --build --wait && curl -fsS http://localhost:8080/api/health && node tests/pair.mjs |
 
 Screenshots and generated inputs go to ignored artifacts/. Use only synthetic test inputs. No private service credentials are required locally.
