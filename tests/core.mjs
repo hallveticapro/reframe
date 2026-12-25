@@ -48,6 +48,7 @@ import {
   preferences,
   removePhoto,
   removePhotos,
+  sameRender,
   usesRenderer,
 } from "../src/model.ts";
 import { heif } from "../src/containers.ts";
@@ -461,5 +462,37 @@ test("bulk removals preserve survivor order, drop stale results and never leave 
       },
     ),
     { numRuns: 300 },
+  );
+});
+
+test("only edits with equivalent pixel settings can share a render", () => {
+  const setting = fc.record({
+    scale: fc.integer({ min: 2, max: 20 }).map((i) => i / 2),
+    quality: fc.integer({ min: 1, max: 100 }),
+    format: fc.constantFrom("image/png", "image/jpeg", "image/webp"),
+  });
+  fc.assert(
+    fc.property(setting, (initial) => {
+      const edited = {
+        ...initial,
+        location: false,
+        naming: true,
+        theme: "Light",
+      };
+      assert(sameRender(initial, edited));
+      assert(
+        !sameRender(initial, { ...edited, scale: initial.scale === 1 ? 2 : 1 }),
+      );
+      for (const format of ["image/png", "image/jpeg", "image/webp"])
+        assert.equal(
+          sameRender(initial, { ...edited, format }),
+          initial.format === format,
+        );
+      const quality = initial.quality === 1 ? 100 : 1;
+      assert.equal(
+        sameRender(initial, { ...edited, quality }),
+        initial.format === "image/png",
+      );
+    }),
   );
 });

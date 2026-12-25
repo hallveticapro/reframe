@@ -12,6 +12,7 @@
 | U01, B01 | `PhotoList.tsx`, `Stage.tsx` and `useWorkspace.ts` keep large batches searchable and allow stopping a read, undoing and saving individual exports. `tests/imports.mjs` and `tests/batch.mjs` verify these flows, including the case where an unrelated upload could previously inherit an old original. |
 | U01, public guides | `Site.tsx`, `site/document.tsx` and the four HTML guides share navigation and a server-independent document head. `tests/pages.mjs` checks canonical URLs, share previews, active edits, the no-script path, screen sizes and WCAG rules. `tests/theme.mjs` measures select spacing through 200% text sizing in both engines. |
 | §§6–8, public distribution | `public/_headers`, local assets and `scripts/check-pages.mjs` restrict the bundle to static content. `NOTICE.md` identifies the MIT code, CC BY 4.0 guides and artwork. The build verifies icon and banner dimensions. [Artwork notes](ARTWORK.md) record the ImageGen sources and digests. |
+| M01–03, R01–04 | `fileTags` checks the identity, count, sequence and size of paired ExifTool records. `tests/capture.mjs` covers swapped, duplicate, missing, oversized and random records. `tests/repeat.mjs` checks GPS changes and replacement originals against native ExifTool plus decoded pixel hashes. A one-entry weak cache holds only verified pixels before the metadata write. |
 
 ## 2.0.1 export performance
 

@@ -16,6 +16,7 @@ import {
   protectedContent,
   removePhoto,
   removePhotos,
+  sameRender,
   scalable,
   usesRenderer,
   restores,
@@ -243,10 +244,7 @@ export function useWorkspace() {
     nextMode: Mode,
   ) {
     const toolsChanged = mode !== nextMode;
-    const renderChanged =
-      next.scale !== prefs.scale ||
-      next.format !== prefs.format ||
-      (next.format !== "image/png" && next.quality !== prefs.quality);
+    const renderChanged = !sameRender(prefs, next);
     const sourceChanged =
       next.location !== prefs.location ||
       next.naming !== prefs.naming ||

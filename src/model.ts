@@ -19,10 +19,17 @@ export const formats = {
   "image/webp": "WebP",
 } as const;
 export type Format = keyof typeof formats;
-export type Preferences = {
+export type RenderOptions = {
   scale: number;
   format: Format;
   quality: number;
+};
+export const sameRender = (a: RenderOptions, b: RenderOptions) =>
+  a.scale === b.scale &&
+  a.format === b.format &&
+  (a.format === "image/png" || a.quality === b.quality);
+
+export type Preferences = RenderOptions & {
   location: boolean;
   naming: boolean;
   theme: "Light" | "Dark" | "System";

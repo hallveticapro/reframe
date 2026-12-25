@@ -5,6 +5,8 @@ import { analyze, decode, render } from "./engine";
 import {
   MiB,
   outputName,
+  sameRender,
+  type RenderOptions,
   protectedContent,
   usesRenderer,
   restores,
@@ -68,6 +70,14 @@ export type JobSettings = {
   prefs: Preferences;
   policy: MetadataPolicy;
 };
+
+let lastRender = new WeakMap<File, RenderOptions & { blob: Blob }>();
+
+function reusablePixels(edit: File, prefs: RenderOptions) {
+  const cached = lastRender.get(edit);
+  return cached && sameRender(prefs, cached) ? cached.blob : undefined;
+}
+
 export async function finish(
   row: Row,
   original: Photo | undefined,
@@ -83,7 +93,10 @@ export async function finish(
     clean = mode === "Clean";
   const source = restores(mode) ? original : undefined;
   const rewrite = clean || !!source;
-  const plan = photoSteps(renderPhoto, !!row.local, clean, !!source);
+  const base = renderPhoto
+    ? (row.local ?? reusablePixels(row.file, prefs))
+    : undefined;
+  const plan = photoSteps(renderPhoto, !!base, clean, !!source);
   const progress: Progress = (activity) => {
     if (!signal.aborted) update({ ...activity, plan });
   };
@@ -99,8 +112,9 @@ export async function finish(
   const factor = renderPhoto ? prefs.scale : 1;
   const w = Math.round(row.w! * factor),
     h = Math.round(row.h! * factor);
-  let blob: Blob = row.local || row.file;
-  if (renderPhoto && !row.local) {
+  let blob: Blob = base ?? row.file;
+  if (renderPhoto && !base) {
+    lastRender = new WeakMap();
     progress({ stage: "render" });
     blob = await render(
       row.file,
@@ -116,6 +130,12 @@ export async function finish(
   let scan: Scan = renderPhoto
     ? await verify(blob, w, h, signal, !rewrite)
     : { w, h, tags, format, containers, hint, profile, highDepth, alpha };
+  if (renderPhoto && !base) {
+    const budget = matchMedia("(pointer: coarse)").matches ? 16 : 48;
+    const { scale, format, quality } = prefs;
+    if (blob.size <= budget * MiB)
+      lastRender.set(row.file, { blob, scale, format, quality });
+  }
   const ext = scan.format!;
   const type = "image/" + (ext === "jpg" ? "jpeg" : ext);
   const name = outputName(
