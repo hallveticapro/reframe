@@ -71,6 +71,12 @@ try {
       );
     };
     new MutationObserver(() => {
+      if (
+        document.querySelector(
+          '[aria-label="Metadata tools download"][aria-valuenow="0"] [data-state="active"]',
+        )
+      )
+        window.waitingForBytes = true;
       const state = document.querySelector(".job [role=status]")?.textContent;
       if (state && window.observed.at(-1) !== state)
         window.observed.push(state);
@@ -120,6 +126,11 @@ try {
   };
   await page.goto(base);
   const title = await page.title();
+  const canLeave = () =>
+    page.evaluate(() =>
+      window.dispatchEvent(new Event("beforeunload", { cancelable: true })),
+    );
+  assert(await canLeave());
   await button("1×").click();
   await sources.setInputFiles(original);
   await edits.setInputFiles(edit);
@@ -144,6 +155,8 @@ try {
   await page.waitForFunction(
     () => document.querySelector(".job time")?.textContent === "0:01",
   );
+  assert(await page.evaluate(() => window.waitingForBytes));
+  assert.equal(await bar.locator('[data-state="active"]').count(), 0);
   await docked();
   await inView(bar);
   await inView(cancel);
@@ -164,11 +177,13 @@ try {
     50,
   );
   assert(!(await page.title()).includes(original.name));
+  assert(!(await canLeave()));
   await cancel.click();
   await page.getByText("Cancelled", { exact: true }).first().waitFor();
   assert.equal(await bar.count(), 0);
   assert.deepEqual(downloads, []);
   assert.equal(await page.title(), title);
+  assert(await canLeave());
   assert.equal(
     await action.evaluate((el) => el === document.activeElement),
     true,

@@ -605,9 +605,6 @@
   .has-photo {
     --pad: 20px;
   }
-  .has-photo .header-inner {
-    min-height: 68px;
-  }
   .has-photo .original-file {
     gap: 4px;
   }
@@ -621,9 +618,7 @@
   .has-photo .original-section {
     padding-block: 16px;
   }
-  .has-photo .scale-block {
-    margin-top: 14px;
-  }
+  .has-photo .scale-block,
   .has-photo .format-control {
     margin-top: 14px;
   }

@@ -70,7 +70,7 @@ export function Progress({ job, cancel }: { job: Job; cancel: () => void }) {
           aria-valuetext={summary + ", " + detail}
         >
           {count ? (
-            <span>
+            <span data-state={count.done === 0 ? "active" : undefined}>
               <i style={{ width: (100 * count.done) / count.size + "%" }} />
             </span>
           ) : (

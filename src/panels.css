@@ -192,7 +192,9 @@ button.original-drop:not(:disabled):hover {
 .control-label {
   margin-bottom: 10px;
 }
-.control-label span + span {
+.control-label span + span,
+.job time,
+.job-details {
   font-size: var(--xs);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -320,9 +322,6 @@ button.original-drop:not(:disabled):hover {
 .receipt strong {
   margin-bottom: 3px;
 }
-.receipt p {
-  font-size: var(--sm);
-}
 .receipt .text-button svg {
   height: 15px;
   width: 15px;
@@ -376,7 +375,6 @@ button.original-drop:not(:disabled):hover {
   margin-left: auto;
 }
 .transfer {
-  align-items: flex-start;
   font-size: var(--xs);
   color: var(--muted);
   line-height: 1.45;
@@ -409,12 +407,6 @@ button.original-drop:not(:disabled):hover {
 }
 .job-title {
   font-size: var(--body);
-}
-.job time,
-.job-details {
-  font-size: var(--xs);
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
 }
 .job time {
   font-weight: 560;

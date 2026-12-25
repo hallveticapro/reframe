@@ -183,20 +183,20 @@ export function useWorkspace() {
   const unsaved = (g?: Gallery) =>
     !!g?.rows.some((r) => r.result && !saved.current.has(r.result.file));
   useEffect(() => {
+    const inProgress = () =>
+      controller.current ||
+      unsaved(gallery) ||
+      unsaved(recovery?.gallery) ||
+      unsaved(recovery?.previous?.gallery);
+    if (!inProgress()) return;
     function leaving(e: BeforeUnloadEvent) {
-      if (
-        controller.current ||
-        unsaved(gallery) ||
-        unsaved(recovery?.gallery) ||
-        unsaved(recovery?.previous?.gallery)
-      ) {
-        e.preventDefault();
-        e.returnValue = true;
-      }
+      if (!inProgress()) return;
+      e.preventDefault();
+      e.returnValue = true;
     }
     window.addEventListener("beforeunload", leaving);
     return () => window.removeEventListener("beforeunload", leaving);
-  }, [gallery, recovery]);
+  }, [gallery, recovery, busy]);
   useEffect(() => {
     if (
       !recovery ||

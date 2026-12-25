@@ -130,8 +130,7 @@ p {
   text-wrap: pretty;
 }
 small,
-.muted,
-.helper {
+.muted {
   color: var(--muted);
 }
 small {
@@ -451,8 +450,6 @@ details[open] > summary > svg,
   border: 1px solid var(--line);
   box-shadow: var(--float);
   animation: reveal 0.14s ease-out;
-}
-.menu {
   overflow: auto;
   overscroll-behavior: contain;
 }
