@@ -9,6 +9,7 @@ export type RenderRequest = {
   format: string;
   pixelLimit: number;
 };
+export type RenderOutput = Blob | { availablePixels: number };
 
 function renderTarget(gl: WebGLRenderingContext) {
   const texture = gl.createTexture();
@@ -60,7 +61,7 @@ export async function draw(
   image: HTMLImageElement | ImageBitmap,
   { scale, format, quality, pixelLimit }: RenderRequest,
   progress: Progress,
-) {
+): Promise<RenderOutput> {
   const canvas = gl.canvas;
   try {
     const w = Math.round(image.width * scale),
@@ -70,13 +71,19 @@ export async function draw(
       throw Error(
         "This image is too large to render here. Choose a smaller scale or use a desktop.",
       );
+    canvas.width = w;
+    canvas.height = h;
+    const availablePixels = gl.drawingBufferWidth * gl.drawingBufferHeight;
+    if (!availablePixels || gl.isContextLost())
+      throw Error(
+        "The graphics connection was lost. Try again at a smaller scale.",
+      );
+    if (availablePixels < w * h) return { availablePixels };
     const largeWorkerRender = "convertToBlob" in canvas && w * h >= 4_000_000;
     const scaler = Anime.Scaler(
       largeWorkerRender ? trackPasses(gl, progress) : gl,
     );
     scaler.inputImage(image);
-    canvas.width = w;
-    canvas.height = h;
     scaler.scaleTexture = renderTarget(gl);
     scaler.tempTexture = renderTarget(gl);
     scaler.tempTexture2 = renderTarget(gl);

@@ -6,7 +6,7 @@
 - Process photos that contain Content Credentials without a prompt. The input remains intact. Reframe preserves recognized digital source labels and never transfers a signature to a changed file.
 - Start with an iPhone original, check camera details immediately, review conflicts and find unpaired or failed edits in a batch.
 - Move rendering, preview work and verification off the page where supported. Reuse one verified render when only the original or location setting changes.
-- Validate image containers, file identity and transfer output more closely. Handle worker, memory and graphics failures with recovery actions.
+- Validate image containers, file identity and transfer output more closely. Catch a browser shrinking its drawing surface before rendering and offer a smaller scale without changing the selection.
 - Improve the mobile action bar, keyboard navigation, 200% text layouts, privacy controls and light and dark themes.
 - Add public About, FAQ, Privacy and Terms pages, social previews, attribution, an illustrated project guide and release verification.
 

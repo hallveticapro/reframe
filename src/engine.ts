@@ -1,4 +1,4 @@
-import type { RenderRequest } from "./render";
+import type { RenderOutput, RenderRequest } from "./render";
 import { runWorker, type Progress } from "./jobs";
 import {
   MiB,
@@ -44,7 +44,7 @@ export function analyze(
   return request<Inspection>({ file, original, metadata, preview }, signal);
 }
 
-function request<T extends Scan | Blob | null>(
+function request<T extends Scan | RenderOutput | null>(
   input:
     | RenderRequest
     | { file: Blob; original: boolean; metadata: boolean; preview: boolean },
@@ -97,8 +97,20 @@ export async function decode(file: Blob, signal: AbortSignal) {
   }
 }
 const coarse = matchMedia("(pointer: coarse)");
+let canvasLimit = Infinity;
 function pixelLimit() {
-  return coarse.matches ? 16000000 : 60000000;
+  return Math.min(canvasLimit, coarse.matches ? 16000000 : 60000000);
+}
+function renderedImage(output: RenderOutput) {
+  if ("availablePixels" in output) {
+    canvasLimit = Math.min(canvasLimit, output.availablePixels);
+    throw Error(
+      "This browser limited the canvas to " +
+        (canvasLimit / 1_000_000).toFixed(1) +
+        "\u00a0MP. Choose a smaller scale to keep the whole photo.",
+    );
+  }
+  return output;
 }
 let limits: ReturnType<typeof gpuLimits> | null | undefined;
 export function scaleLimit(photos: Row[], probe: boolean) {
@@ -131,9 +143,9 @@ export async function render(
   signal.throwIfAborted();
   const job = { file, scale, format, quality, pixelLimit: pixelLimit() };
   if (workerCanvas && limits !== null) {
-    const output = await request<Blob | null>(job, signal, progress);
+    const output = await request<RenderOutput | null>(job, signal, progress);
     signal.throwIfAborted();
-    if (output) return output;
+    if (output) return renderedImage(output);
   }
   const renderer = await pageRenderer();
   signal.throwIfAborted();
@@ -147,7 +159,7 @@ export async function render(
     throw Error(
       "WebGL unavailable. Use 1× in Finish photos for metadata only, or enable hardware acceleration and retry.",
     );
-  const blob = await renderer.draw(gl, img, job, progress);
+  const output = await renderer.draw(gl, img, job, progress);
   signal.throwIfAborted();
-  return blob;
+  return renderedImage(output);
 }

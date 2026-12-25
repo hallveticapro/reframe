@@ -127,6 +127,7 @@ export function Actions({
   const blocked = s.rows.length - pending.length - finished.length;
   const canShare = file && navigator.canShare?.({ files: [file] });
   const retry = pending.some((r) => r.error);
+  const overLimit = s.limit < s.prefs.scale;
   const keep = mode === "Finish" && !usesRenderer(mode, s.prefs.scale);
   const unchanged = keep ? pending.filter((r) => !r.originalId).length : 0;
   const confirmUnchanged = batch && unchanged > 0 && s.originals.length > 0;
@@ -248,7 +249,7 @@ export function Actions({
               all metadata, including any GPS.
             </p>
           )}
-          {mobile && row?.error && (
+          {mobile && row?.error && !overLimit && (
             <button
               className="show-error"
               onClick={() =>
@@ -264,12 +265,13 @@ export function Actions({
               <ChevronRight />
             </button>
           )}
-          {mobile && s.limit < s.prefs.scale && s.limit > 0 && !reading ? (
+          {overLimit && s.limit > 0 && !reading ? (
             <button
               className="primary accent"
               onClick={() => s.change({ scale: s.limit })}
             >
-              Use {s.limit}× {batch ? "for all photos" : "to fit this device"}
+              Use {s.limit}×
+              {batch ? " for all photos" : mobile ? " to fit this device" : ""}
             </button>
           ) : (
             <button
@@ -310,7 +312,7 @@ export function Actions({
             <ChevronRight />
           </button>
         )}
-        {row?.error && !job && (
+        {row?.error && !job && !overLimit && (
           <div role="alert" className="warning">
             <AlertTriangle />
             {row.error}

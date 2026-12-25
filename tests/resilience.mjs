@@ -214,7 +214,7 @@ for (let i = 0; i < 2; i++) {
 }
 assert.deepEqual(posts, []);
 await page.context().setOffline(false);
-await page.addInitScript(() => {
+const blockWorker = await page.addInitScript(() => {
   window.Worker = new Proxy(Worker, {
     construct(target, args) {
       if (!window.allowProcessing)
@@ -296,8 +296,54 @@ assert.deepEqual(
   Array(8).fill(true),
   "four native render targets per attempt",
 );
+await blockWorker.dispose();
+await page.reload();
+await files.setInputFiles(await file("large.png"));
+await page.locator(".pair img").waitFor();
+await page.evaluate(() => {
+  const gl = WebGLRenderingContext.prototype;
+  const width = Object.getOwnPropertyDescriptor(gl, "drawingBufferWidth").get;
+  Object.defineProperty(gl, "drawingBufferWidth", {
+    get() {
+      return this.canvas.width === 153 ? 100 : width.call(this);
+    },
+  });
+  window.draws = 0;
+  const draw = gl.drawArrays;
+  gl.drawArrays = function (...args) {
+    window.draws++;
+    draw.call(this, ...args);
+  };
+});
+const previousSaves = verified.length;
+await action.click();
+await page
+  .getByRole("alert")
+  .filter({ hasText: "limited the canvas" })
+  .waitFor();
+assert.equal(await page.getByRole("alert").count(), 1);
+assert.equal(await page.evaluate(() => window.draws), 0);
+assert.equal(verified.length, previousSaves);
+assert.equal(
+  await page
+    .getByRole("button", { name: "3×", exact: true })
+    .getAttribute("aria-pressed"),
+  "true",
+);
+assert.equal(await page.locator(".over").count(), 0);
+assert.equal(await action.innerText(), "Use 2×");
+await action.click();
+const resizedDownload = page.waitForEvent("download");
+await action.click();
+const smaller = fs.readFileSync(await (await resizedDownload).path());
+assert.deepEqual(
+  [smaller.readUInt32BE(16), smaller.readUInt32BE(20)],
+  [102, 66],
+);
+assert.equal(await page.evaluate(() => window.draws), 7);
+assert.equal(verified.length, previousSaves + 1);
 assert.deepEqual(errorMessages, []);
 console.log(
-  "Cancellation, GPU and memory failure, stale reads, ZIP, offline exports, blocked worker recovery, dimension rejection and fallback decoding passed",
+  "Cancellation, GPU and memory failure, stale reads, ZIP, offline exports, blocked worker recovery, dimension rejection, fallback decoding and canvas limit recovery passed",
 );
 await browser.close();

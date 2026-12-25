@@ -314,7 +314,10 @@ export function status(row: Row) {
   return "Ready";
 }
 export function gpuLimits(gl: WebGLRenderingContext) {
-  const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  const max = Math.min(
+    gl.getParameter(gl.MAX_TEXTURE_SIZE),
+    gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
+  );
   const [x, y] = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
   return { x: Math.min(x, max), y: Math.min(y, max) };
 }

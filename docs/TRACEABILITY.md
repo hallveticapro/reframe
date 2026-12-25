@@ -18,7 +18,7 @@ Source paths below are relative to [src](../src/), test names to [tests](../test
 | R01 | Audited `anime.cjs` and unchanged default uniforms | `core.mjs` checks all seven shader digests and lengths. `scripts/check-pages.mjs` checks the upstream file at build time. `browser.mjs` checks bold 6 and blur 2. |
 | R02 | Browser decode, WebGL 1, worker or page canvas and Blob encoding | `browser.mjs` compares all decoded channels against the upstream harness on the same engine, including hair-like lines, checkerboard, alpha, odd dimensions, a rotated JPEG and gradients. [Reference details](REFERENCE_IMPLEMENTATIONS.md). |
 | R03 | 1×–10× with half steps and rounded dimensions | `browser.mjs` uses Upscale only at 1×. `keep-size.mjs` disables WebGL and verifies the separate 1× Finish and HEIC transfer behavior. The upstream noise selection never reaches rendering. Reframe omits that control. |
-| R04 | `engine.ts`, `render.ts`, `model.ts` | `resilience.mjs` exercises WebGL absence, context loss, allocation failure and retries. `core.mjs` generates combinations of limits. Oversized work is blocked with a smaller scale suggestion. There is no tiled renderer. |
+| R04 | `engine.ts`, `render.ts`, `model.ts` | `resilience.mjs` exercises WebGL absence, context loss, allocation failure and retries. It simulates a clamped surface, checks zero draws and zero saves, then accepts the proposed scale and verifies seven passes and output dimensions. `core.mjs` generates combinations of limits. There is no tiled renderer. |
 | C01 | PNG records and checksum validation in `parse.ts` | `core.mjs` checks multiple caBX records, literal hints, CRC, split image data and color chunks. `transfer.mjs` checks trailing metadata. |
 | C02 | JPEG segments, dimensions, tables and encoded scan data | `core.mjs`, `containers.mjs`, `keep-size.mjs` and `transfer.mjs` cover JP APP11 detection, truncated segments, progressive scans and profile retention. Post-scan data is kept in the checked payload. |
 | C03 | RIFF/WebP layout, provenance records and alpha | `core.mjs` and `containers.mjs` exercise padding, bounds and repeated records. `keep-size.mjs` and `provenance.mjs` verify WebP pixels and declared source type. |
@@ -33,6 +33,8 @@ Source paths below are relative to [src](../src/), test names to [tests](../test
 | U01 | Workspace, viewer, preferences and static guides | `viewer.mjs`, `mobile.mjs`, `theme.mjs`, `keyboard.mjs`, `pages.mjs` and `accessibility.mjs` check the main user journeys. [Screenshots](WORKSPACE.md). Physical iPhone, VoiceOver and Apple Photos testing remain open. |
 
 ## 2.1.0 regression coverage
+
+A 4032 × 3024 test edit with a separate HEIC original exceeded the desktop budget at 3×. Chromium's software renderer reported an 8192-pixel maximum dimension but allocated only 6651 × 4988 for a requested 8064 × 6048. Reframe stopped without saving and offered 1.5×. After selection, the 6048 × 4536 PNG decoded successfully with the expected original camera and GPS. The coarse-pointer test proposed 1× and kept the JPEG at 4032 × 3024. Both inputs retained their hashes. This is one device profile. Other browsers can allocate different surfaces.
 
 | Scope | Implementation and evidence |
 |---|---|

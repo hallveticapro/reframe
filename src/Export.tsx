@@ -186,23 +186,15 @@ function ExportSettings({
                     ? "This photo limits the batch to " +
                       limit +
                       "× on this device."
-                    : "This size exceeds the safe limit for this photo and device."
+                    : (row?.error ??
+                      (limit === 1 && mode === "Finish"
+                        ? "This photo is too large to enlarge here. At 1×, you can still copy camera details."
+                        : "This size exceeds the device limit. Try " +
+                          limit +
+                          "× or smaller."))
                   : "This image is too large to render here. Use a desktop or keep its original size."}
               </span>
             </div>
-            {limit > 0 && (
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => {
-                  change({ scale: limit });
-                  setCustom(!picks.includes(limit));
-                }}
-              >
-                Use {limit}×{limitingPhoto ? " for all photos" : ""}{" "}
-                <ArrowRight />
-              </button>
-            )}
             {limit <= 1 && row?.originalId && (
               <button
                 className="text-button"
