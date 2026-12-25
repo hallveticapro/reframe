@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { transfer } from "../src/capture.ts";
+import { fileTags, transfer } from "../src/capture.ts";
 import * as fc from "fast-check";
 const policy = {
   location: true,
@@ -90,4 +90,46 @@ test("Cleaning has no donor and rejects residual identifiers", () => {
     /identifiers/,
   );
   assert.throws(() => transfer({}, policy, "png"), /No eligible/);
+});
+
+test("combined reads require exactly one record for each file, in order", () => {
+  const paths = ["/target.png", "/original"];
+  const records = paths.map((SourceFile, id) => ({
+    SourceFile,
+    "System:Name": "ignored",
+    "ExifTool:Warning": "ignored",
+    "IFD0:Model": "Test " + id,
+  }));
+  const read = (data) => fileTags(JSON.stringify(data), paths);
+  assert.deepEqual(read(records), [
+    { "IFD0:Model": "Test 0" },
+    { "IFD0:Model": "Test 1" },
+  ]);
+  for (const wrong of [
+    records.toReversed(),
+    records.slice(0, 1),
+    [...records, records[0]],
+    [records[0], records[0]],
+    [records[0], null],
+    {},
+    null,
+  ])
+    assert.throws(() => read(wrong), /identify/);
+  assert.throws(
+    () =>
+      read([
+        records[0],
+        { ...records[1], "XMP-dc:Description": "x".repeat(2097152) },
+      ]),
+    /limit/,
+  );
+  fc.assert(
+    fc.property(fc.string(), (name) => {
+      fc.pre(name !== paths[1]);
+      assert.throws(
+        () => read([records[0], { ...records[1], SourceFile: name }]),
+        /identify/,
+      );
+    }),
+  );
 });

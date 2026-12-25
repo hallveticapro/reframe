@@ -1,6 +1,29 @@
 import fields from "./fields.json" with { type: "json" };
 import type { Tags, MetadataPolicy, Report } from "./model";
 
+export const metadataLimit = 2 * 1024 * 1024;
+export function fileTags(json: string, paths: string[]): Tags[] {
+  const files: unknown = JSON.parse(json);
+  if (
+    !Array.isArray(files) ||
+    files.length !== paths.length ||
+    files.some((file, i) => file?.SourceFile !== paths[i])
+  )
+    throw Error("Couldn’t identify which photo the camera details belong to.");
+  return files.map((file) => {
+    if (
+      json.length > metadataLimit &&
+      JSON.stringify(file).length > metadataLimit
+    )
+      throw Error("Metadata exceeds the preview limit.");
+    return Object.fromEntries(
+      Object.entries(file).filter(
+        ([key]) => key.includes(":") && !/^(System|ExifTool):/.test(key),
+      ),
+    );
+  });
+}
+
 export type Policy = MetadataPolicy & { location: boolean; clean: boolean };
 export const locationField = (tag: string) =>
   /gps|latitude|longitude/i.test(tag) ||

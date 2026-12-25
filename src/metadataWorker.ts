@@ -1,9 +1,8 @@
 import { MemoryFileSystem, ZeroPerl } from "@6over3/zeroperl-ts";
 import script from "exiftool-vendored.pl/bin/exiftool?raw";
-import { transfer } from "./capture";
+import { fileTags, metadataLimit, transfer } from "./capture";
 import fields from "./fields.json";
 import { inspect, samePayload } from "./parse";
-import type { Tags } from "./model";
 import type { MetadataJob, Output } from "./localMetadata";
 import type { Step } from "./jobs";
 const stage = (stage: Step) => postMessage({ progress: { stage } });
@@ -17,7 +16,8 @@ async function processFile({
   fs.addFile("/exiftool", script);
   if (original) fs.addFile("/original", original);
   let out = "",
-    err = "";
+    err = "",
+    limit = metadataLimit;
   let binary: Uint8Array<ArrayBuffer>[] | undefined;
   const decoder = new TextDecoder();
   const text = (chunk: string | Uint8Array) =>
@@ -35,7 +35,7 @@ async function processFile({
         return;
       }
       out += text(chunk);
-      if (out.length > 2097152)
+      if (out.length > limit)
         throw Error("Metadata exceeds the preview limit.");
     },
     stderr: (chunk) => {
@@ -55,20 +55,23 @@ async function processFile({
       );
     return out + decoder.decode();
   }
-  async function read(path: string, ...options: string[]): Promise<Tags> {
-    const [tags] = JSON.parse(
-      await run(["-j", "-G1", "-a", "-s", "-struct", ...options, path]),
-    );
-    return Object.fromEntries(
-      Object.entries(tags).filter(
-        ([k]) => k.includes(":") && !/^(System|ExifTool):/.test(k),
-      ),
-    );
+  async function read(paths: string[], ...options: string[]) {
+    limit = paths.length * metadataLimit;
+    const json = await run([
+      "-j",
+      "-G1",
+      "-a",
+      "-s",
+      "-struct",
+      ...options,
+      ...paths,
+    ]);
+    return fileTags(json, paths);
   }
   if (!target) {
-    const raw = await read("/original", "-n", "-u");
+    const [raw] = await read(["/original"], "-n", "-u");
     stage("report");
-    const display = await read("/original", "-u");
+    const [display] = await read(["/original"], "-u");
     const binaryBytes = Object.fromEntries(
       Object.entries(raw).flatMap(([key, v]) => {
         const m = typeof v === "string" && /^\(Binary data (\d+) bytes/.exec(v);
@@ -104,7 +107,10 @@ async function processFile({
   const path = "/target." + facts.format,
     output = "/result." + facts.format;
   fs.addFile(path, input);
-  const before = await read(path, "-n");
+  const [before, tags = {}] = await read(
+    original ? [path, "/original"] : [path],
+    "-n",
+  );
   if (
     facts.containers ||
     facts.hint ||
@@ -113,7 +119,6 @@ async function processFile({
     )
   )
     throw Error("Possible signed content or disclosure. Keep the file intact.");
-  const tags = original ? await read("/original", "-n") : {};
   const { args, report } = transfer(tags, policy, facts.format);
   if (facts.format === "png") args.unshift("-fast1");
   if (!policy.clean)
@@ -133,7 +138,7 @@ async function processFile({
   const warning = err
     .split("\n")
     .some((s) => s.trim() && !s.startsWith("No such signal:"));
-  const after = await read(output, "-n");
+  const [after] = await read([output], "-n");
   const check: Uint8Array[] = [];
   const saved = inspect(bytes, false, check);
   if (

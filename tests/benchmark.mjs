@@ -68,7 +68,12 @@ for (let i = 0; i < repeats; i++) {
           addEventListener(
             "click",
             (e) => {
-              if (!e.target.closest(".primary") || monitor.start) return;
+              if (
+                !monitor.armed ||
+                !e.target.closest(".primary") ||
+                monitor.start
+              )
+                return;
               monitor.start = performance.now();
               new MutationObserver(() => {
                 const stage =
@@ -112,6 +117,28 @@ for (let i = 0; i < repeats; i++) {
           .getByLabel("Edited photos", { exact: true })
           .setInputFiles(edit);
         await page.locator(".primary:enabled").waitFor();
+        if (workload === "gps") {
+          const [first] = await Promise.all([
+            page.waitForEvent("download", { timeout: 120000 }),
+            page.locator(".primary").click(),
+          ]);
+          await page.locator(".receipt").waitFor();
+          assert.equal(
+            execFileSync("exiftool", [
+              "-s3",
+              "-n",
+              "-GPSLongitude",
+              await first.path(),
+            ])
+              .toString()
+              .trim(),
+            "-2",
+          );
+          await page.getByRole("switch", { name: "Include location" }).click();
+          await page.locator(".primary:enabled").waitFor();
+          await page.locator(".receipt").waitFor({ state: "detached" });
+        }
+        await page.evaluate(() => (window.monitor.armed = true));
         const download = page.waitForEvent("download", { timeout: 120000 });
         await page.locator(".primary").click();
         const file = readFileSync(await (await download).path());
@@ -125,6 +152,13 @@ for (let i = 0; i < repeats; i++) {
             stages,
           };
         });
+        if (workload === "gps")
+          assert.equal(
+            execFileSync("exiftool", ["-s3", "-n", "-GPSLongitude", "-"], {
+              input: file,
+            }).length,
+            0,
+          );
         const hash = createHash("sha256").update(file).digest("hex");
         assert.deepEqual(errors, []);
         const key = workload + " " + base;
