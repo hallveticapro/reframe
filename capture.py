@@ -61,12 +61,55 @@ clean_ids = (
     | names("XMP-aux", "SerialNumber LensSerialNumber OwnerName")
     | names("XMP-exifEX", "SerialNumber LensSerialNumber OwnerName")
 )
-all_fields = equipment | descriptions | identifiers | places | gps | set(iptc)
+aliases = {
+    "IFD0:Make": ("XMP-tiff:Make",),
+    "IFD0:Model": ("XMP-tiff:Model",),
+    "ExifIFD:LensMake": ("XMP-exifEX:LensMake",),
+    "ExifIFD:LensModel": (
+        "XMP-exifEX:LensModel",
+        "XMP-aux:Lens",
+        "Canon:LensModel",
+        "Nikon:LensModel",
+    ),
+    **{
+        "ExifIFD:" + k: ("XMP-exif:" + k,)
+        for k in (
+            "ExposureTime",
+            "FNumber",
+            "ISO",
+            "FocalLength",
+            "ExposureProgram",
+            "ExposureMode",
+            "WhiteBalance",
+        )
+    },
+    **{
+        "ExifIFD:" + k: ("XMP-exifEX:" + k, "XMP-aux:" + k)
+        for k in ("SerialNumber", "LensSerialNumber", "OwnerName")
+    },
+}
+credits = {
+    "IFD0:Artist": ("XMP-dc:Creator", "IPTC:By-line"),
+    "IFD0:Copyright": ("XMP-dc:Rights", "IPTC:CopyrightNotice"),
+    "IFD0:ImageDescription": ("XMP-dc:Description", "IPTC:Caption-Abstract"),
+}
+xmp_coordinates = names("XMP-exif", "GPSLatitude GPSLongitude")
+alternate_tags = {name for alternatives in aliases.values() for name in alternatives}
+all_fields = (
+    equipment
+    | descriptions
+    | identifiers
+    | places
+    | gps
+    | set(iptc)
+    | alternate_tags
+    | xmp_coordinates
+)
 
 
 def is_location(tag):
     return (
-        "gps" in tag.lower()
+        any(token in tag.lower() for token in ("gps", "latitude", "longitude"))
         or tag in structured_places
         or tag.startswith("XMP-iptcExt:Location")
     )
@@ -89,6 +132,8 @@ def compare(name, source, result):
         tolerance = {
             "GPS:GPSLatitude": 1e-6,
             "GPS:GPSLongitude": 1e-6,
+            "XMP-exif:GPSLatitude": 1e-6,
+            "XMP-exif:GPSLongitude": 1e-6,
             "GPS:GPSAltitude": 0.1,
         }.get(name, 1e-9)
         return (
@@ -159,6 +204,20 @@ def plan(tags, policy, extension):
             allowed.update(location)
         else:
             result.unsupported.update(location)
+            if xmp_coordinates.intersection(tags):
+                lat, lon = (
+                    tags.get("XMP-exif:GPSLatitude"),
+                    tags.get("XMP-exif:GPSLongitude"),
+                )
+                if (
+                    isinstance(lat, (int, float))
+                    and -90 <= lat <= 90
+                    and isinstance(lon, (int, float))
+                    and -180 <= lon <= 180
+                ):
+                    allowed.update(xmp_coordinates)
+                else:
+                    result.unsupported.update(xmp_coordinates.intersection(tags))
     for suffix, clock in (
         ("Original", "DateTimeOriginal"),
         ("Digitized", "CreateDate"),
@@ -169,8 +228,38 @@ def plan(tags, policy, extension):
         allowed.discard("XMP-exif:DateTimeOriginal")
         if tags["ExifIFD:DateTimeOriginal"] != tags["XMP-exif:DateTimeOriginal"]:
             result.conflicts.add("XMP-exif:DateTimeOriginal")
+    for tag, preferred in credits.items():
+        if tag not in tags or tag not in allowed:
+            continue
+        best = next((k for k in preferred if k in tags), None)
+        if best and compare(tag, tags[tag], tags[best]) == "failed":
+            allowed.discard(tag)
+            result.conflicts.add(tag)
     for key in sorted(allowed.intersection(tags)):
         result.sources[key] = key
+    for dst, alternates in aliases.items():
+        if dst not in allowed:
+            continue
+        for src in alternates:
+            if src not in tags:
+                continue
+            prior = result.sources.get(dst)
+            if prior:
+                if compare(dst, tags[prior], tags[src]) == "failed":
+                    result.conflicts.add(src)
+            elif (
+                src == "XMP-exif:ISO"
+                and isinstance(tags[src], list)
+                and len(tags[src]) == 1
+                and isinstance(tags[src][0], int)
+            ):
+                result.sources[dst] = src
+            elif not isinstance(tags[src], (int, float, str)) or (
+                src.startswith(("Canon:", "Nikon:")) and not isinstance(tags[src], str)
+            ):
+                result.unsupported.add(src)
+            else:
+                result.sources[dst] = src
     for key, xmp in iptc.items():
         if key not in tags or xmp not in allowed:
             continue
@@ -191,7 +280,12 @@ def plan(tags, policy, extension):
 
 def removal_options(clean, location, transfer):
     options = []
-    if clean or not location or coordinates.issubset(transfer.sources):
+    if (
+        clean
+        or not location
+        or coordinates.issubset(transfer.sources)
+        or xmp_coordinates.issubset(transfer.sources)
+    ):
         options += ["-GPS:all=", "-XMP-exif:GPS*=", "-XMP-iptcExt:Location*="]
         options += ["-" + name + "=" for name in sorted(structured_places)]
     if clean or not location:
@@ -208,6 +302,12 @@ def removal_options(clean, location, transfer):
                     options.append("-ExifIFD:" + kind + suffix + "=")
     if "ExifIFD:DateTimeOriginal" in transfer.sources:
         options.append("-XMP-exif:DateTimeOriginal=")
+    elif "XMP-exif:DateTimeOriginal" in transfer.sources:
+        options += [
+            "-ExifIFD:DateTimeOriginal=",
+            "-ExifIFD:OffsetTimeOriginal=",
+            "-ExifIFD:SubSecTimeOriginal=",
+        ]
     return options
 
 

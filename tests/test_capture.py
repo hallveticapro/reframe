@@ -288,3 +288,88 @@ def test_no_temp_files_after_success_and_failure(tmp_path, monkeypatch):
     for original in [camera, b"bad input"]:
         client.post("/api/inspect", headers=headers, files={"original": original})
         assert not list(Path(tmp_path).glob("reframe-*"))
+
+
+@pytest.mark.parametrize("fmt", ["jpg", "png", "webp"])
+def test_qualified_xmp_only_original(tmp_path, fmt):
+    original = still(
+        tmp_path,
+        "xmp-camera.jpg",
+        "XMP-tiff:Make=Lab",
+        "XMP-tiff:Model=Studio Two",
+        "XMP-exifEX:LensModel=Synthetic Prime",
+        "XMP-aux:Lens=Conflicting lens",
+        "XMP-exifEX:LensMake=Lab",
+        "XMP-exif:ExposureTime=1/200",
+        "XMP-exif:FNumber=1.8",
+        "XMP-exif:FocalLength=28",
+        "XMP-exif:ISO=250",
+        "XMP-exif:GPSLatitude=2.5 S",
+        "XMP-exif:GPSLongitude=5.75 W",
+        "XMP-exifEX:SerialNumber=Private",
+        "XMP-dc:Creator=Author",
+        "IFD0:Artist=Wrong",
+        "XMP-exif:DateTimeOriginal=2024:08:01 08:15:59-05:00",
+    )
+    target = still(
+        tmp_path,
+        "target." + fmt,
+        "DateTimeOriginal=2020:09:01 08:00:00",
+        "OffsetTimeOriginal=-01:00",
+        "GPSLatitude=33",
+        "GPSLatitudeRef=S",
+        "GPSLongitude=8",
+        "GPSLongitudeRef=E",
+    )
+    out, report = export({"original": original, "target": target})
+    assert report["status"] == "verified", report["fields"]
+    assert out["IFD0:Model"] == "Studio Two"
+    assert out["ExifIFD:LensModel"] == "Synthetic Prime"
+    assert "IFD0:Artist" not in out
+    assert "Author" in out["XMP-dc:Creator"]
+    assert set(report["conflicts"]) == {"XMP-aux:Lens", "IFD0:Artist"}
+    assert "XMP-exifEX:SerialNumber" in report["excluded"]
+    assert out["ExifIFD:ExposureTime"] == 0.005
+    assert out["ExifIFD:ISO"] == 250
+    assert out["XMP-exif:GPSLongitude"] == -5.75
+    assert out["XMP-exif:GPSLatitude"] == -2.5
+    assert "GPS:GPSLongitude" not in out
+    assert "ExifIFD:DateTimeOriginal" not in out
+    assert "ExifIFD:OffsetTimeOriginal" not in out
+    assert out["XMP-exif:DateTimeOriginal"] == "2024:08:01 08:15:59-05:00"
+
+
+def test_maker_values_require_a_named_text_field():
+    tags = {
+        "Canon:LensModel": "Synthetic lens",
+        "Canon:SerialNumber": 1234,
+        "Canon:PreviewImage": "binary",
+    }
+    transfer = capture.plan(tags, server.Policy(), "png")
+    assert transfer.sources == {"ExifIFD:LensModel": "Canon:LensModel"}
+    tags["Canon:LensModel"] = 1234
+    assert capture.plan(tags, server.Policy(), "jpg").unsupported == {"Canon:LensModel"}
+
+
+@pytest.mark.parametrize("fmt", ["jpg", "png", "webp"])
+def test_clean_is_idempotent_and_byte_exact_on_no_match(tmp_path, fmt):
+    blank = still(tmp_path, "blank." + fmt)
+    marked = still(
+        tmp_path,
+        "tagged." + fmt,
+        "ExifIFD:SerialNumber=test",
+        "GPSLatitude=1",
+        "GPSLatitudeRef=N",
+        "GPSLongitude=1",
+        "GPSLongitudeRef=W",
+        "XMP-dc:Creator=Example",
+    )
+
+    def clean(raw):
+        result = client.post("/api/clean", headers=headers, files={"target": raw})
+        assert result.status_code == 200
+        return zipfile.ZipFile(io.BytesIO(result.content)).read("image." + fmt)
+
+    assert clean(blank) == blank
+    once = clean(marked)
+    assert once != marked and once == clean(once)

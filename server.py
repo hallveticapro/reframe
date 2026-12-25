@@ -262,19 +262,26 @@ def image(path, donor=False):
 
 def process(files, p, route, deadline):
     with tempfile.TemporaryDirectory(prefix="reframe-") as folder:
+        write_warning = False
 
         def tool(*args):
+            nonlocal write_warning
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError()
-            with tempfile.TemporaryFile() as out:
+            with (
+                tempfile.TemporaryFile() as out,
+                tempfile.TemporaryFile() as diagnostics,
+            ):
                 subprocess.run(
                     ["/usr/bin/exiftool", "-config", "", *args],
                     timeout=remaining,
                     stdout=out,
-                    stderr=subprocess.DEVNULL,
+                    stderr=diagnostics,
                     check=True,
                 )
+                if args[0] == "-overwrite_original" and diagnostics.tell():
+                    write_warning = True
                 out.seek(0)
                 b = out.read(2097153)
                 if len(b) > 2097152:
@@ -378,6 +385,8 @@ def process(files, p, route, deadline):
         ):
             raise HTTPException(422, "The saved EXIF dimensions could not be verified.")
         report = transfer.report(tags, before, after)
+        if write_warning:
+            report.update(status="partial", writeWarning=True)
         archive = io.BytesIO()
         with zipfile.ZipFile(archive, "w") as z:
             z.write(target, "image." + ext)
