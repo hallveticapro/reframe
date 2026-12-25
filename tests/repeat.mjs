@@ -39,9 +39,11 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
     window.renders = 0;
+    window.outputScans = 0;
     const post = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (data, ...args) {
       if (data.scale) window.renders++;
+      if (data.file && data.preview === false) window.outputScans++;
       return post.call(this, data, ...args);
     };
     window.stages = [];
@@ -62,7 +64,10 @@ try {
   const original = page.getByLabel("Original photos", { exact: true });
   const save = async () => {
     await page.locator(".primary:enabled").waitFor();
-    await page.evaluate(() => (window.stages = []));
+    await page.evaluate(() => {
+      window.stages = [];
+      window.outputScans = 0;
+    });
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.locator(".primary").click(),
@@ -79,6 +84,7 @@ try {
       pixels,
       file: readFileSync(path),
       renders: await page.evaluate(() => window.renders),
+      scans: await page.evaluate(() => window.outputScans),
       stages: await page.evaluate(() => window.stages),
     };
   };
@@ -98,6 +104,7 @@ try {
   assert.equal(first.tags.Model, "One");
   assert.equal(first.tags.GPSLongitude, -2);
   assert.ok(first.stages.includes("Rendering photo"));
+  assert.equal(first.scans, 2);
   await location.click();
   const second = await save();
   assert.equal(second.tags.GPSLongitude, undefined);
@@ -105,6 +112,9 @@ try {
   assert.equal(second.pixels, first.pixels);
   assert.equal(second.renders, first.renders);
   assert.ok(!second.stages.includes("Rendering photo"));
+  assert.ok(!second.stages.includes("Checking image"));
+  assert.ok(second.stages.includes("Verifying export"));
+  assert.equal(second.scans, 1);
   assert.ok(second.stages.includes("Copying metadata"));
   await replace("original", camera("Two"));
   await location.check();
@@ -113,11 +123,13 @@ try {
   assert.equal(third.tags.Model, "Two");
   assert.equal(third.pixels, first.pixels);
   assert.equal(third.renders, first.renders);
+  assert.equal(third.scans, 1);
   await replace("edit", sample("lagoon"));
   const replaced = await save();
   assert.equal(replaced.tags.Model, "Two");
   assert.notEqual(replaced.pixels, first.pixels);
   assert.ok(replaced.stages.includes("Rendering photo"));
+  assert.equal(replaced.scans, 2);
   await page.getByRole("button", { name: /Export settings/ }).click();
   await button("2×").click();
   const scaled = await save();
@@ -141,6 +153,7 @@ try {
   assert.equal(unpaired.tags.GPSLongitude, undefined);
   assert.equal(unpaired.pixels, lowQuality.pixels);
   assert.equal(unpaired.renders, lowQuality.renders);
+  assert.equal(unpaired.scans, 1);
   assert.ok(!unpaired.file.equals(lowQuality.file));
   await page.getByRole("button", { name: /Export settings/ }).click();
   await button("1×").click();

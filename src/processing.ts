@@ -1,5 +1,5 @@
 import { Zip, ZipPassThrough } from "fflate";
-import { photoSteps, type Progress, type Job } from "./jobs";
+import type { Progress, Job, Step } from "./jobs";
 import { hasSourceDetails } from "./provenance";
 import { localMetadata } from "./localMetadata";
 import { analyze, decode, render } from "./engine";
@@ -70,11 +70,14 @@ export type JobSettings = {
   policy: MetadataPolicy;
 };
 
-let lastRender = new WeakMap<File, RenderOptions & { blob: Blob }>();
+let lastRender = new WeakMap<
+  File,
+  RenderOptions & { blob: Blob; scan: Scan }
+>();
 
 function reusablePixels(edit: File, prefs: RenderOptions) {
   const cached = lastRender.get(edit);
-  return cached && sameRender(prefs, cached) ? cached.blob : undefined;
+  return cached && sameRender(prefs, cached) ? cached : undefined;
 }
 
 export async function finish(
@@ -93,10 +96,14 @@ export async function finish(
   const source = restores(mode) ? original : undefined;
   const edit = renderPhoto && hasSourceDetails(row) ? row.file : undefined;
   const rewrite = clean || !!source || !!edit;
-  const base = renderPhoto
-    ? (row.local ?? reusablePixels(row.file, prefs))
-    : undefined;
-  const plan = photoSteps(renderPhoto, !!base, clean, rewrite);
+  const cached = renderPhoto ? reusablePixels(row.file, prefs) : undefined;
+  const base = renderPhoto ? (cached?.blob ?? row.local) : undefined;
+  const checked = rewrite && cached?.scan;
+  const plan: Step[] = [];
+  if (renderPhoto && !base) plan.push("render", "encode");
+  if (renderPhoto && rewrite && !checked) plan.push("check");
+  if (rewrite) plan.push("read", clean ? "clean" : "copy");
+  plan.push("verify");
   const progress: Progress = (activity) => {
     if (!signal.aborted) update({ ...activity, plan });
   };
@@ -121,16 +128,17 @@ export async function finish(
       progress,
     );
   }
-  if (renderPhoto) progress({ stage: rewrite ? "check" : "verify" });
+  if (renderPhoto && !checked)
+    progress({ stage: rewrite ? "check" : "verify" });
   const { tags, format, containers, hint, profile, highDepth, alpha } = row;
   let scan: Scan = renderPhoto
-    ? await verify(blob, w, h, signal, !rewrite)
+    ? checked || (await verify(blob, w, h, signal, !rewrite))
     : { w, h, tags, format, containers, hint, profile, highDepth, alpha };
   if (renderPhoto && !base) {
     const budget = matchMedia("(pointer: coarse)").matches ? 16 : 48;
     const { scale, format, quality } = prefs;
     if (blob.size <= budget * MiB)
-      lastRender.set(row.file, { blob, scale, format, quality });
+      lastRender.set(row.file, { blob, scan, scale, format, quality });
   }
   const ext = scan.format!;
   const type = "image/" + (ext === "jpg" ? "jpeg" : ext);

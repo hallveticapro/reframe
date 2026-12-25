@@ -25,20 +25,6 @@ export type Job = Activity & {
   id?: number;
 };
 
-export function photoSteps(
-  render: boolean,
-  cached: boolean,
-  clean: boolean,
-  rewrite: boolean,
-) {
-  const plan: Step[] = [];
-  if (render && !cached) plan.push("render", "encode");
-  if (render && rewrite) plan.push("check");
-  if (rewrite) plan.push("read", clean ? "clean" : "copy");
-  plan.push("verify");
-  return plan;
-}
-
 type Reply<T> = { result: T } | { error: string } | { progress: Activity };
 export function runWorker<T>(
   worker: Worker,
