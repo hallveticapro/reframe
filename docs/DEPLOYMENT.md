@@ -13,3 +13,17 @@ Use the existing Approved Emails policy and identity provider for the exact host
 Record the prior project revision, digest and proxy settings. Confirm a fresh pull, health, container image ID and reported revision. Verify direct unsigned requests fail, HTTP redirects, TLS validates, and the public URL challenges unauthenticated clients. In a signed-in browser, exercise synthetic local and paired exports, compare dimensions, decoded pixels and EXIF and check the network panel. Verify temporary directories are gone and no private data appears in logs. Check memory and CPU. Never disable authentication for tests.
 
 Update the Arcane project image to the next verified digest and redeploy with the same settings. If checks fail restore the recorded prior digest through Arcane and repeat verification. A first install has no prior release. Stop the new project and disable its proxy host if unsafe. Leave other projects, credentials and DNS alone. There is no migration. See deploy/unraid/README.md for separate LAN and uninstall procedures.
+
+## Live record, 24 December 2026 Eastern
+
+First installation, no previous release. GitHub Actions [51716252697](https://github.com/hallveticapro/reframe/actions/runs/51716252697) published 1.0.0, latest and sha-71d829dca16d16138a512d9a991edc145b7d2a49 with the same digest. Arcane project reframe runs the following exact image.
+
+```
+ghcr.io/hallveticapro/reframe@sha256:379963654b803c6c879c5ed5626f5c738c96074818dacab46d567f703af950ec
+```
+
+Arcane pulled the SHA tag using its existing GHCR credentials. The running container image ID matched the pulled digest. Its health endpoint reported 71d829dca16d16138a512d9a991edc145b7d2a49 through NPM. The container was healthy, read-only, running as 10001:10001 and using 54.62 MiB at the first idle sample. The Unraid kernel warned that swap accounting was unavailable. A separate network-disabled instance of this digest passed tests/offline.py with synthetic HEIF, alpha preservation and no residual job directories.
+
+Cloudflare Access uses the same approved-email policy and identity provider as convert.ahall.dev. The CNAME is proxied to home.ahall.dev. NPM host 75 forwards to reframe:8080 and uses the existing wildcard certificate with HTTP/2 and forced SSL. DNS, validated TLS, HTTP 301 and HTTPS 302 to Access were observed publicly. Direct requests without an Access assertion returned 403 for the UI and capabilities. The signing key endpoint was reachable from the container.
+
+An administrator applied the 96 MiB body limit, 135-second send and read timeouts and disabled proxy request and response buffering. The NPM API returned the configured directives, Nginx configuration validation passed and origin health remained ready. The client caps combined files at 95 MiB. Authenticated public workflow verification remains pending an approved Google login.

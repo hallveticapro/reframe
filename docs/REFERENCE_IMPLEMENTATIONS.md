@@ -16,3 +16,7 @@ The Vue/Nuxt bundle contains all seven upstream shader strings, compared in esca
 The React/Next bundle reads local bytes and searches for a literal signature hint. Its PNG caBX, JPEG JP APP11 and RIFF C2PA removal paths can discard unrelated records. WebP odd padding and conflicting UI status updates make its success indication unreliable. Its PSD path overwrites a 32-bit flag. Reframe rejects PSD and animations. The current provenance instruction supersedes PRD removal. Matching records block processing, including uncertain matches. Clean removes selected personal fields via ExifTool and verifies compressed payloads. It has no pixel watermark or authentication feature. A missing marker cannot establish authenticity. Retain both source files.
 
 This audit covers static application paths. Exact framework versions, site-wide runtime traffic and direct site output captures were not established. tests/browser.mjs compares the local data URL harness to Reframe on the same GPU. It measures decoded RGBA differences, not byte identity or site parity.
+
+## Live browser observations
+
+Playwright Chromium loaded both public interfaces with a synthetic red PNG. Waifu2x loaded a reCAPTCHA worker, Google Analytics and advertising resources. Its Convert button remained disabled during the attempted 3× capture. No challenge was bypassed. Unmade exposed a download after selection and sent a Fathom ping. Neither absence of an observed file POST after selection nor the static analysis guarantees site privacy. Reframe does not embed these resources.
