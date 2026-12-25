@@ -6,6 +6,15 @@
 
 The worker collects binary ExifTool output in chunks. The keep-size and transfer suites verify image data, color profiles, orientation, timestamps, GPS and cleanup across the new output path.
 
+Local comparison on 25 December 2026 used a synthetic 1536 × 1024 noisy JPEG paired with a synthetic 4032 × 3024 HEIC. Each trial launched fresh Chromium with SwiftShader against a loopback static build, added the original first, and timed the process click to the download event for a 4608 × 3072 PNG. Three trials per version, order A B B A A B. The first baseline trial overlapped another browser test.
+
+| Version | Times (seconds) | Median |
+|---|---|---|
+| A · 2.0.0 | 30.853, 20.321, 19.686 | 20.321 |
+| B · 2.0.1 | 9.442, 9.625, 9.208 | 9.442 |
+
+All six 15,914,854-byte downloads had SHA-256 `7c04ec312c4fcb43d7650f301b32ef6ce93fc82a3591c0787c7bd7ee19db79b6`. The measurement describes this fixture and client only.
+
 ## 2.0.0 browser-only release
 
 The owner replaced the Unraid, GHCR, app authentication and server-processing requirements with a public static Pages deployment. The original acceptance IDs below remain the baseline. The following rows supersede server-specific entries and tests. The old code and test evidence remain at tag `v1.1.0`.

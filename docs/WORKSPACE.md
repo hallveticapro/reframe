@@ -20,7 +20,9 @@ Impeccable’s initial heuristic review and independent Claude Opus 5.6 and Gemi
 
 The dark palette uses KPOP/FWD ink, surface and violet values. The light palette uses a neutral workspace and green accents. All artwork, icons and fonts are served by this installation. The built-in landscape and screenshots are synthetic. No camera roll images were used.
 
-## Rendered evidence
+## Rendered evidence · 2.0.0
+
+These synthetic examples were captured from the public Pages site. The design review above describes the original 1.1.0 redesign.
 
 [Desktop start](evidence/dark-1366.png) · [Paired workspace](evidence/dark-paired.png) · [Rendered comparison](evidence/comparison.png) · [Phone start](evidence/dark-375.png) · [Original first](evidence/original-first.png) · [1× result](evidence/one-times.png) · [Transfer details](evidence/transfer.png) · [Light batch](evidence/light-batch.png)
 

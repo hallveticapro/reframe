@@ -14,6 +14,18 @@ CI=true wrangler pages deploy dist --project-name reframe --branch main --commit
 
 After publication compare asset hashes with the build. Test the custom domain and Pages address without sign-in. Confirm CSP, HTTPS, and the absence of remote processing. Run the paired, unpaired and batch suites with `BASE=https://reframe.ahall.dev`. For later rollbacks select a previous verified production deployment in Pages, then repeat these checks.
 
+## Current release · 2.0.1 · 25 December 2026
+
+[GitHub Actions 51806812530](https://github.com/hallveticapro/reframe/actions/runs/51806812530) passed for [v2.0.1](https://github.com/hallveticapro/reframe/tree/v2.0.1) at `ed949c7d1c355a5fa09ab91fc17dcd4f821aa93d`. The canonical Pages deployment is [544e88d3-6e8b-4a61-b103-a6ebc4a20d9d](https://544e88d3.reframe-ew7.pages.dev). Pages reported success with `uses_functions: false`. After edge propagation the custom domain and Pages hosts served the new entry point. All 20 application assets on the custom domain matched the local build and security headers. With the old service stopped, production checks passed in Chromium for HEIC preview, 3× paired and unpaired output, 1× transfers, batch ZIP isolation, cleanup and private inspection. WebKit passed the public 1× JPEG, PNG and WebP transfers. The large paired PNG took 9.9 seconds in one public run. Physical iPhone Safari remains unverified. See [export measurements](TRACEABILITY.md) for the comparison with 2.0.0.
+
+## Public migration · 25 December 2026
+
+Pages deployment `243a2faa-b9bc-4c4d-80a6-b444498f2421` serves as the rollback point for the browser-only release [v2.0.0](https://github.com/hallveticapro/reframe/tree/v2.0.0). The proxied CNAME for `reframe.ahall.dev` points to `reframe-ew7.pages.dev`. The site is public. The existing Reframe Access application covers only the retired `/api` path and is hidden from the launcher. The shared Approved Emails policy is unchanged.
+
+After migration the old Arcane container was stopped. The public site still passed the synthetic paired and unpaired 3× workflows, HEIC preview, 1× transfers, mixed ZIP test and privacy checks. All 20 application assets matched the build with CSP and nosniff. Public HTTP redirected to HTTPS. No Pages Functions ran. The initial hosted WebKit run exceeded the 15-second download wait. Commit `44bdff9` extended test waits without changing the application.
+
+For emergency recovery of the private service, first restore domain-wide Reframe Access and verify an unauthenticated challenge. Start the archived 1.1.0 digest in Arcane, verify origin health and unsigned request rejection through Nginx Proxy Manager host 75, then restore the proxied CNAME to `home.ahall.dev` and detach the Pages route if necessary. Verify Access again before allowing users back. Prefer Pages rollback for static releases.
+
 ## Archived Unraid deployment
 
 The following record describes the previous private service. Do not use these deployment steps for Pages.
