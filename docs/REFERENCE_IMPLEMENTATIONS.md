@@ -1,0 +1,18 @@
+# Reference audit, 24 December 2026 (Eastern)
+
+Both live HTML documents referenced the named bundles. SHA-256 of each HTTPS response body follows.
+
+| Source | SHA-256 |
+|---|---|
+| https://waifu2x.io/ | 857d22927ee50350b66fc7060765f93be668aed37d117b1a20c5837f9689690f |
+| https://waifu2x.io/_nuxt/ac2d958.js | af0378627ed3341a4e2f90efd59fcca0cad3ba0c8099dede05ccf49c45f4e2f7 |
+| https://raw.githubusercontent.com/hex2f/Anime4K/master/index.js | 41ff07a4ae37fb786b80ab4a0278cdbd803301f8bc63c2f7e4dfb28fcd9256c1 |
+| https://raw.githubusercontent.com/hex2f/Anime4K/master/package.json | 2e008c4b9b7efbe78f66c774da4615e167adbc69f3d611cf039f87a8cc8cf9ee |
+| https://unmadewithai.com/ | 1f342e4be2abb52332e0098f46b38aa97bd06ae51e4a2d72466a7ac1538e1fb8 |
+| https://unmadewithai.com/_next/static/chunks/app/page-9cb7b16cc75d5c56.js | ce3f79e29caf8e7a6bb8d1f02e906ac476c2fe8017af3d3383b59266838170f3 |
+
+The Vue/Nuxt bundle contains all seven upstream shader strings, compared in escaped form without whitespace normalization. See PRD §3.1 for the verified fingerprints and uniforms. The MIT Anime4K 1.0.1 adapter runs WebGL 1, LINEAR and CLAMP_TO_EDGE RGBA textures, scale → luminance → push → luminance → gradient → final → draw, six fragment programs sharing one vertex shader. The site starts at 1.5, passes empty options (bold 6, blur 2) and encodes a detached canvas via PNG data URL. Noise selection does not reach resize. Reframe starts at 3, uses Blob encoding, checks actual dimensions and chooses extensions by signature. No model request or worker appeared in the conversion handler.
+
+The React/Next bundle reads local bytes and searches for a literal signature hint. Its PNG caBX, JPEG JP APP11 and RIFF C2PA removal paths can discard unrelated records. WebP odd padding and conflicting UI status updates make its success indication unreliable. Its PSD path overwrites a 32-bit flag. Reframe rejects PSD and animations. The current provenance instruction supersedes PRD removal. Matching records block processing, including uncertain matches. Clean removes selected personal fields via ExifTool and verifies compressed payloads. It has no pixel watermark or authentication feature. A missing marker cannot establish authenticity. Retain both source files.
+
+This audit covers static application paths. Exact framework versions, site-wide runtime traffic and direct site output captures were not established. tests/browser.mjs compares the local data URL harness to Reframe on the same GPU. It measures decoded RGBA differences, not byte identity or site parity.

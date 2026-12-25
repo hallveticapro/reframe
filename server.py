@@ -113,6 +113,7 @@ async def guard(req: Request, call):
                             return fail(413, "Upload too large")
                         data.extend(chunk)
                     req._body = bytes(data)
+                    del data
                     async with req.form(
                         max_files=2, max_fields=1, max_part_size=2048
                     ) as form:
@@ -154,6 +155,47 @@ async def guard(req: Request, call):
     return response
 
 
+def payload(path, fmt):
+    data = path.read_bytes()
+    digest = hashlib.sha256()
+    if fmt == "JPEG":
+        i = 2
+        while i < len(data):
+            if data[i] != 255:
+                raise ValueError()
+            while data[i] == 255:
+                i += 1
+            marker = data[i]
+            if marker == 218:
+                digest.update(data[i - 1 :])
+                return digest.digest()
+            n = int.from_bytes(data[i + 1 : i + 3], "big")
+            if n < 2:
+                raise ValueError()
+            if marker == 235 and data[i + 3 : i + 5] == b"JP":
+                raise HTTPException(422, "Preserve this JUMBF file intact.")
+            if marker < 224 or marker > 239:
+                if marker != 254:
+                    digest.update(data[i : i + n + 1])
+            i += n + 1
+        raise ValueError()
+    png = fmt == "PNG"
+    i = 8 if png else 12
+    while i < len(data):
+        name = data[i + 4 : i + 8] if png else data[i : i + 4]
+        n = (
+            int.from_bytes(data[i : i + 4], "big")
+            if png
+            else int.from_bytes(data[i + 4 : i + 8], "little")
+        )
+        if name in (b"IDAT", b"PLTE", b"tRNS", b"VP8 ", b"VP8L", b"ALPH"):
+            digest.update(data[i + 8 : i + 8 + n])
+        i += n + (12 if png else 8 + n % 2)
+    if i != len(data):
+        raise ValueError()
+    return digest.digest()
+
+
 def image(path, donor=False):
     with Image.open(path) as im:
         if im.format not in (set(formats) | ({"HEIF", "TIFF"} if donor else set())):
@@ -171,6 +213,7 @@ def image(path, donor=False):
             im.getexif().get(274, 1),
             hashlib.sha256(im.convert("RGBA").tobytes()).digest(),
             im.info.get("icc_profile"),
+            payload(path, im.format),
         )
 
 
@@ -233,8 +276,7 @@ def process(files, p, route):
         target = target.rename(target.with_suffix("." + ext))
         before = read(target, "-n")
         if any(
-            x in files["target"]
-            for x in (b"caBX", b"C2PA", b"c2pa", b"jumb", b"JUMBF")
+            x in files["target"] for x in (b"caBX", b"C2PA", b"c2pa", b"jumb", b"JUMBF")
         ):
             raise HTTPException(422, "Possible signed content. Preserve the original.")
         opts = []
@@ -281,6 +323,17 @@ def process(files, p, route):
                 and "XMP-exif:DateTimeOriginal" in fields
             ):
                 fields.remove("XMP-exif:DateTimeOriginal")
+            if "GPS" in selected:
+                for a, b in [
+                    ("GPSAltitude", "GPSAltitudeRef"),
+                    ("GPSSpeed", "GPSSpeedRef"),
+                    ("GPSImgDirection", "GPSImgDirectionRef"),
+                    ("GPSTrack", "GPSTrackRef"),
+                    ("GPSDateStamp", "GPSTimeStamp"),
+                ]:
+                    pair = {"GPS:" + a, "GPS:" + b}
+                    if not pair.issubset(fields):
+                        fields = [k for k in fields if k not in pair]
             if not fields:
                 raise HTTPException(
                     422,

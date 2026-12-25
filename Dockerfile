@@ -10,8 +10,9 @@ FROM python:3.13-slim-trixie
 RUN apt-get update && apt-get install -y --no-install-recommends libimage-exiftool-perl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt && python -m pip uninstall -y pip && rm -rf /usr/local/lib/python3.13/ensurepip
 COPY server.py .
+COPY LICENSE THIRD_PARTY_NOTICES.md ./
 COPY --from=build /build/dist dist
 ARG REVISION=local
 ENV REVISION=$REVISION PORT=8080 TMPDIR=/tmp HOME=/tmp PYTHONDONTWRITEBYTECODE=1

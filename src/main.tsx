@@ -221,10 +221,10 @@ function App() {
     if (donor) D(pool);
     else I(rows.length);
     for (const r of all) {
-      if (r.original || r.result) continue;
+      if (r.original || r.result || (!donor && !newRows.includes(r))) continue;
       const matches = pool.filter((p) => key(p.file) === key(r.file));
       const p =
-        all.length === 1 && pool.length === 1
+        all.length === 1 && pool.length === 1 && (donor || !rows.length)
           ? pool[0]
           : matches.length === 1 &&
               all.filter((a) => key(a.file) === key(r.file)).length === 1
@@ -545,6 +545,10 @@ function App() {
                       disabled={busy}
                       onClick={() => {
                         URL.revokeObjectURL(row.url);
+                        if (row.original) {
+                          URL.revokeObjectURL(row.original.url);
+                          D(donors.filter((p) => p !== row.original));
+                        }
                         R(rows.filter((r) => r !== row));
                         I(0);
                       }}
@@ -652,7 +656,13 @@ function App() {
                     {d && (
                       <>
                         <div className="line">
-                          <img width="60" src={d.url} alt="Original" />
+                          <img
+                            key={d.url}
+                            width="60"
+                            src={d.url}
+                            alt="Original"
+                            onError={(e) => (e.currentTarget.hidden = true)}
+                          />
                           {String(d.tags.Model || "Camera details on server")}
                         </div>
                         <label>
