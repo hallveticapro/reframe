@@ -79,11 +79,9 @@ export function SiteFooter({
 }) {
   return (
     <footer className="site-footer shell">
-      <div className="site-credit">
-        <span>© 2026 hallveticapro</span>
-        <Donate compact />
-      </div>
       <SiteLinks current={current} newTab={newTab} />
+      <Donate compact />
+      <span>© 2026 hallveticapro</span>
     </footer>
   );
 }

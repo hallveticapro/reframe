@@ -38,16 +38,24 @@ async function navigation(page) {
   const urls = await footer
     .getByRole("link")
     .evaluateAll((links) => links.map((a) => a.getAttribute("href")));
-  assert.deepEqual(urls, [coffee, ...Object.keys(pages).slice(1), github]);
+  assert.deepEqual(urls, [...Object.keys(pages).slice(1), github, coffee]);
   assert.equal(
     await footer
       .locator("a[rel~=noopener][rel~=noreferrer][href^=https][target=_blank]")
       .count(),
     2,
   );
-  assert.equal(
-    await footer.getByRole("link", { name: /^Donate/ }).getAttribute("href"),
-    coffee,
+  const donate = footer.getByRole("link", { name: /^Donate/ });
+  assert.equal(await donate.getAttribute("href"), coffee);
+  const links = await footer.getByRole("navigation").boundingBox();
+  const button = await donate.boundingBox();
+  const credit = await footer.getByText(/^©/).boundingBox();
+  assert.ok(
+    links.y + links.height <= button.y && button.y + button.height < credit.y,
+    "Donate has its own row between navigation and copyright",
+  );
+  assert.ok(
+    Math.abs(button.x + button.width / 2 - credit.x - credit.width / 2) < 1,
   );
 }
 
