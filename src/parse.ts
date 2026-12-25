@@ -131,12 +131,13 @@ export function inspect(b: Uint8Array, original = false) {
   }
   check(!!(w && h && pixels));
   if (w * h > 60000000) throw Error("Image exceeds 60 megapixels");
-  const hint = "c2pa.signature";
-  let found = false;
-  for (let i = b.indexOf(99); i !== -1; i = b.indexOf(99, i + 1))
-    if (b[i + 1] === 50 && str(i, hint.length) === hint) {
-      found = true;
-      break;
-    }
+  function contains(hint: string) {
+    const c = hint.charCodeAt(0),
+      second = hint.charCodeAt(1);
+    for (let i = b.indexOf(c); i !== -1; i = b.indexOf(c, i + 1))
+      if (b[i + 1] === second && str(i, hint.length) === hint) return true;
+    return false;
+  }
+  const found = contains("c2pa.signature") || contains("DigitalSourceType");
   return { w, h, format, containers, hint: found, profile, highDepth, alpha };
 }

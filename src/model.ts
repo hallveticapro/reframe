@@ -85,8 +85,14 @@ export type Report = {
   excluded?: string[];
   unsupported?: string[];
   conflicts?: string[];
+  sources?: Record<string, string>;
+  writeWarning?: boolean;
   values?: Tags;
 };
+export const verifiedFields = (report?: Report) =>
+  Object.values(report?.fields || {}).filter(
+    (s) => s === "copied" || s === "equivalent",
+  ).length;
 export type Result = Scan & {
   file: File;
   report?: Report;
@@ -208,10 +214,17 @@ export function addFiles(
   photos: Photo[],
   original: boolean,
   replace?: number,
+  pairWith?: number,
 ): Gallery {
   const { rows, originals } = gallery;
   if (replace && !original) {
-    const next = rows.map((r) => (r.id === replace ? photos[0] : r));
+    const next = rows.map((r) =>
+      r.id !== replace
+        ? r
+        : r.originalId || r.manual
+          ? pair(photos[0], r.originalId)
+          : photos[0],
+    );
     return {
       ...gallery,
       rows: autoPair(next, originals, false),
@@ -229,14 +242,30 @@ export function addFiles(
       awaitingEdit: rows.length ? undefined : photos[0].id,
     };
   }
-  const next = original ? rows : [...rows, ...photos];
   const pool = original ? [...originals, ...photos] : originals;
+  let next = original ? rows : [...rows, ...photos];
+  if (photos.length === 1) {
+    if (original && pairWith) {
+      const key = matchKey(photos[0].file);
+      const elsewhere = rows.some(
+        (r) => r.id !== pairWith && matchKey(r.file) === key,
+      );
+      const duplicate = originals.some((p) => matchKey(p.file) === key);
+      if (!elsewhere && !duplicate)
+        next = rows.map((r) =>
+          r.id === pairWith && !r.originalId ? pair(r, photos[0].id) : r,
+        );
+    } else if (!original && !rows.length) {
+      const chosen = pairWith ?? gallery.awaitingEdit;
+      if (
+        chosen &&
+        originals.some((p) => p.id === chosen && p.state !== "invalid")
+      )
+        next = [pair(photos[0], chosen)];
+    }
+  }
   return {
-    rows: autoPair(
-      next,
-      pool,
-      original || (rows.length === 0 && gallery.awaitingEdit === pool[0]?.id),
-    ),
+    rows: autoPair(next, pool, original),
     awaitingEdit:
       original && !rows.length && pool.length === 1 ? pool[0].id : undefined,
     originals: pool,

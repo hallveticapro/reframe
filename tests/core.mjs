@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { crc32 } from "node:zlib";
 import * as fc from "fast-check";
 import { inspect } from "../src/parse.ts";
 import Anime from "../src/anime.cjs";
@@ -199,4 +200,118 @@ test("HEIF checks reject truncated ftyp boxes, AVIF and images without a primary
   const avif = Buffer.from(bad);
   avif.write("avif", 8);
   assert.throws(() => heif(avif));
+});
+
+test("a replacement preserves its confirmed source without retaining stale pixels", () => {
+  const source = photo(1, "camera.heic"),
+    first = photo(2, "finished.png");
+  const chosen = addFiles(addFiles(empty, [source], true), [first], false);
+  chosen.rows[0].result = { file: first.file };
+  chosen.rows[0].local = first.file;
+  const replacement = addFiles(
+    chosen,
+    [photo(3, "different.png")],
+    false,
+    first.id,
+  );
+  assert.equal(replacement.rows[0].originalId, source.id);
+  assert.equal(replacement.rows[0].result, undefined);
+  assert.equal(replacement.rows[0].local, undefined);
+  assert.equal(replacement.selected, 3);
+  const changed = addFiles(
+    replacement,
+    [photo(4, "new.heic")],
+    true,
+    source.id,
+  );
+  assert.equal(changed.rows[0].originalId, 4);
+  assert.equal(changed.originals.length, 1);
+});
+
+test("single picks in a specific slot pair to the intended photo and multi-file drops use unique names", () => {
+  const a = photo(1, "one.jpg"),
+    b = photo(2, "two.jpg");
+  const donor = photo(3, "camera.heic"),
+    other = photo(4, "more.heic");
+  const edits = addFiles(empty, [a, b], false);
+  assert.deepEqual(
+    addFiles(edits, [donor], true, undefined, b.id).rows.map(
+      (r) => r.originalId,
+    ),
+    [undefined, 3],
+  );
+  assert.deepEqual(
+    addFiles(edits, [donor, other], true, undefined, b.id).rows.map(
+      (r) => r.originalId,
+    ),
+    [undefined, undefined],
+  );
+  const library = addFiles(empty, [donor, other], true);
+  assert.equal(addFiles(library, [a], false).rows[0].originalId, undefined);
+  assert.equal(
+    addFiles({ ...library, awaitingEdit: other.id }, [a], false).rows[0]
+      .originalId,
+    4,
+  );
+});
+
+test("JPEG application segments, PNG and WebP provenance chunks remain detectable", () => {
+  const jpg = readFileSync("public/samples/cover.jpg");
+  const app11 = Buffer.from([255, 235, 0, 10, 74, 80, 0, 1, 0, 0, 0, 1]);
+  const flagged = Buffer.concat([
+    jpg.subarray(0, 2),
+    app11,
+    app11,
+    jpg.subarray(2),
+  ]);
+  assert.equal(inspect(flagged).containers, 2);
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC",
+    "base64",
+  );
+  const marker = Buffer.alloc(12);
+  marker.write("caBX", 4);
+  marker.writeUInt32BE(crc32(marker.subarray(4, 8)), 8);
+  assert.equal(
+    inspect(Buffer.concat([png.subarray(0, -12), marker, png.subarray(-12)]))
+      .containers,
+    1,
+  );
+  const webp = Buffer.from(
+    "524946461a000000574542505650384c050000002f00000000004332504100000000",
+    "hex",
+  );
+  assert.equal(inspect(webp).containers, 1);
+  const hint = Buffer.from("DigitalSourceType");
+  const markerLength = Buffer.from([255, 225, 0, 2 + hint.length]);
+  assert.equal(
+    inspect(
+      Buffer.concat([jpg.subarray(0, 2), markerLength, hint, jpg.subarray(2)]),
+    ).hint,
+    true,
+  );
+});
+
+test("a filename match elsewhere in the batch takes priority over the visible upload slot", () => {
+  const edits = addFiles(
+    empty,
+    [photo(1, "alpha.jpg"), photo(2, "beta.jpg")],
+    false,
+  );
+  const paired = addFiles(edits, [photo(3, "beta.heic")], true, undefined, 1);
+  assert.deepEqual(
+    paired.rows.map((r) => r.originalId),
+    [undefined, 3],
+  );
+  const ambiguous = addFiles(
+    paired,
+    [photo(4, "beta.heic")],
+    true,
+    undefined,
+    1,
+  );
+  assert.deepEqual(
+    ambiguous.rows.map((r) => r.originalId),
+    [undefined, 3],
+  );
 });
