@@ -7,10 +7,12 @@ import shutil
 import subprocess
 import tempfile
 import time
+import threading
 import zipfile
 from pathlib import Path
 from urllib.parse import urlparse
 
+import capture
 import jwt
 import pillow_heif
 from fastapi import FastAPI, HTTPException, Request
@@ -18,6 +20,8 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel, ConfigDict
+from starlette.datastructures import UploadFile
+from starlette.formparsers import MultiPartParser
 
 pillow_heif.register_heif_opener()
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -37,17 +41,8 @@ limits = {
 }
 Image.MAX_IMAGE_PIXELS = limits["MAX_OUTPUT_PIXELS"]
 busy = asyncio.Lock()
+processing = threading.Lock()
 formats = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
-groups = {
-    "IFD0": "Make Model Artist Copyright ImageDescription",
-    "ExifIFD": "DateTimeOriginal CreateDate OffsetTimeOriginal OffsetTimeDigitized SubSecTimeOriginal SubSecTimeDigitized LensMake LensModel LensInfo ExposureTime FNumber ISO FocalLength FocalLengthIn35mmFormat ShutterSpeedValue ApertureValue ExposureMode ExposureProgram ExposureCompensation MeteringMode Flash WhiteBalance SceneCaptureType SubjectDistance DigitalZoomRatio LightSource Contrast Saturation Sharpness",
-    "XMP-dc": "Creator Rights Title Description Subject",
-    "XMP-xmp": "Rating",
-    "XMP-exif": "DateTimeOriginal",
-    "IPTC": "Keywords By-line CopyrightNotice Caption-Abstract ObjectName",
-}
-gps = "GPSLatitude GPSLongitude GPSLatitudeRef GPSLongitudeRef GPSAltitude GPSAltitudeRef GPSDateStamp GPSTimeStamp GPSImgDirection GPSImgDirectionRef GPSSpeed GPSSpeedRef GPSTrack GPSTrackRef GPSHPositioningError GPSMapDatum"
-private = "SerialNumber LensSerialNumber OwnerName"
 
 
 class Policy(BaseModel):
@@ -70,8 +65,79 @@ def fail(status, msg):
     )
 
 
+async def upload(req: Request, size: int):
+    received = 0
+    async for chunk in req.stream():
+        received += len(chunk)
+        if received > size:
+            raise HTTPException(413, "Upload too large")
+        yield chunk
+    if received != size:
+        raise HTTPException(422, "The upload ended early. Select the photo again.")
+
+
+async def receive_photos(req: Request, expected: set[str]):
+    size = int(req.headers.get("content-length", "-1"))
+    if not 0 < size <= limits["MAX_REQUEST_MIB"] * 1048576:
+        raise HTTPException(413, "Check upload size")
+    parser = MultiPartParser(
+        req.headers,
+        upload(req, size),
+        max_files=len(expected),
+        max_fields=1,
+        max_part_size=2048,
+    )
+    form = await parser.parse()
+    try:
+        if set(form) - {"policy"} != expected or len(form.multi_items()) != len(form):
+            raise HTTPException(422, "Select one file for each photo slot.")
+        policy = Policy.model_validate_json(form.get("policy", "{}"))
+        files = {}
+        for name in expected:
+            photo = form[name]
+            if not isinstance(photo, UploadFile) or not photo.size:
+                raise HTTPException(422, "Choose a nonempty image file.")
+            if photo.size > limits[f"MAX_{name.upper()}_MIB"] * 1048576:
+                raise HTTPException(413, "Photo too large")
+            files[name] = await photo.read()
+        return files, policy
+    finally:
+        await form.close()
+
+
+def process_exclusive(files, policy, route, deadline):
+    if not processing.acquire(blocking=False):
+        raise HTTPException(429, "Another photo is processing. Retry shortly.")
+    try:
+        return process(files, policy, route, deadline)
+    finally:
+        processing.release()
+
+
+routes = {
+    "/api/inspect": {"original"},
+    "/api/restore": {"original", "target"},
+    "/api/clean": {"target"},
+}
+
+
 @app.middleware("http")
 async def guard(req: Request, call):
+    response = await authorized_request(req, call)
+    response.headers.update(
+        {
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer",
+            "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+            "Cross-Origin-Resource-Policy": "same-origin",
+            "Content-Security-Policy": "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'",
+        }
+    )
+    return response
+
+
+async def authorized_request(req: Request, call):
     health = req.url.path == "/api/health"
     if req.headers.get("host") != urlparse(origin).netloc and not (
         health and req.url.hostname in ("127.0.0.1", "localhost", "testserver")
@@ -93,70 +159,42 @@ async def guard(req: Request, call):
             )
         except Exception:
             return fail(403, "Sign in through Cloudflare Access")
-    if req.method == "POST":
-        if (
-            req.headers.get("origin") != origin
-            or req.headers.get("sec-fetch-site", "same-origin") != "same-origin"
-        ):
-            return fail(403, "Open Reframe directly")
-        if busy.locked():
-            return fail(429, "Another photo is processing. Retry shortly.")
-        async with busy:
-            try:
-                async with asyncio.timeout(limits["JOB_TIMEOUT_SECONDS"]):
-                    size = int(req.headers.get("content-length", "-1"))
-                    if not 0 < size <= limits["MAX_REQUEST_MIB"] * 1048576:
-                        return fail(413, "Check upload size")
-                    data = bytearray()
-                    async for chunk in req.stream():
-                        if len(data) + len(chunk) > size:
-                            return fail(413, "Upload too large")
-                        data.extend(chunk)
-                    req._body = bytes(data)
-                    del data
-                    async with req.form(
-                        max_files=2, max_fields=1, max_part_size=2048
-                    ) as form:
-                        args = {}
-                        for name in ("original", "target"):
-                            if name in form:
-                                f = form[name]
-                                if f.size > limits[f"MAX_{name.upper()}_MIB"] * 1048576:
-                                    return fail(413, "Photo too large")
-                                args[name] = await f.read()
-                        policy = Policy.model_validate_json(form.get("policy", "{}"))
-                        if req.url.path not in (
-                            "/api/inspect",
-                            "/api/restore",
-                            "/api/clean",
-                        ):
-                            return fail(404, "Unknown operation")
-                        response = await asyncio.to_thread(
-                            process, args, policy, req.url.path
-                        )
-            except (TimeoutError, subprocess.TimeoutExpired):
-                return fail(504, "Timed out. Try a smaller photo.")
-            except HTTPException as e:
-                return fail(e.status_code, e.detail)
-            except Exception:
-                return fail(
-                    422, "Cannot verify file or metadata. Choose a valid still image."
+    if req.method != "POST":
+        return await call(req)
+    if (
+        req.headers.get("origin") != origin
+        or req.headers.get("sec-fetch-site", "same-origin") != "same-origin"
+    ):
+        return fail(403, "Open Reframe directly")
+    expected = routes.get(req.url.path)
+    if expected is None:
+        return fail(404, "Unknown operation")
+    if busy.locked() or processing.locked():
+        return fail(429, "Another photo is processing. Retry shortly.")
+    async with busy:
+        try:
+            timeout = limits["JOB_TIMEOUT_SECONDS"]
+            deadline = time.monotonic() + timeout
+            async with asyncio.timeout(timeout):
+                files, policy = await receive_photos(req, expected)
+                return await asyncio.to_thread(
+                    process_exclusive, files, policy, req.url.path, deadline
                 )
-    else:
-        response = await call(req)
-    response.headers.update(
-        {
-            "Cache-Control": "no-store",
-            "X-Content-Type-Options": "nosniff",
-            "Referrer-Policy": "no-referrer",
-            "Content-Security-Policy": "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'",
-        }
-    )
-    return response
+        except (TimeoutError, subprocess.TimeoutExpired):
+            return fail(504, "Timed out. Try a smaller photo.")
+        except HTTPException as error:
+            return fail(error.status_code, error.detail)
+        except Image.DecompressionBombError:
+            return fail(413, "Too many pixels")
+        except Exception:
+            return fail(
+                422, "Cannot verify file or metadata. Choose a valid still image."
+            )
 
 
 def payload(path, fmt):
     data = path.read_bytes()
+    raw = memoryview(data)
     digest = hashlib.sha256()
     if fmt == "JPEG":
         i = 2
@@ -167,7 +205,7 @@ def payload(path, fmt):
                 i += 1
             marker = data[i]
             if marker == 218:
-                digest.update(data[i - 1 :])
+                digest.update(raw[i - 1 :])
                 return digest.digest()
             n = int.from_bytes(data[i + 1 : i + 3], "big")
             if n < 2:
@@ -176,7 +214,7 @@ def payload(path, fmt):
                 raise HTTPException(422, "Preserve this JUMBF file intact.")
             if marker < 224 or marker > 239:
                 if marker != 254:
-                    digest.update(data[i : i + n + 1])
+                    digest.update(raw[i : i + n + 1])
             i += n + 1
         raise ValueError()
     png = fmt == "PNG"
@@ -189,7 +227,7 @@ def payload(path, fmt):
             else int.from_bytes(data[i + 4 : i + 8], "little")
         )
         if name in (b"IDAT", b"PLTE", b"tRNS", b"VP8 ", b"VP8L", b"ALPH"):
-            digest.update(data[i + 8 : i + 8 + n])
+            digest.update(raw[i + 8 : i + 8 + n])
         i += n + (12 if png else 8 + n % 2)
     if i != len(data):
         raise ValueError()
@@ -207,25 +245,32 @@ def image(path, donor=False):
         if donor:
             return im.format
         im.load()
+        digest = hashlib.sha256()
+        band_height = max(1, 1048576 // im.width)
+        for y in range(0, im.height, band_height):
+            strip = im.crop((0, y, im.width, min(im.height, y + band_height)))
+            digest.update(strip.convert("RGBA").tobytes())
         return (
             im.format,
             im.size,
             im.getexif().get(274, 1),
-            hashlib.sha256(im.convert("RGBA").tobytes()).digest(),
+            digest.digest(),
             im.info.get("icc_profile"),
             payload(path, im.format),
         )
 
 
-def process(files, p, route):
-    deadline = time.monotonic() + limits["JOB_TIMEOUT_SECONDS"] - 1
+def process(files, p, route, deadline):
     with tempfile.TemporaryDirectory(prefix="reframe-") as folder:
 
         def tool(*args):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError()
             with tempfile.TemporaryFile() as out:
                 subprocess.run(
                     ["/usr/bin/exiftool", "-config", "", *args],
-                    timeout=max(0.1, deadline - time.monotonic()),
+                    timeout=remaining,
                     stdout=out,
                     stderr=subprocess.DEVNULL,
                     check=True,
@@ -262,14 +307,22 @@ def process(files, p, route):
             return path
 
         clean = route == "/api/clean"
+        tags = {}
         if not clean:
             donor = save("original")
             image(donor, True)
-            tags = read(donor, "-n")
             if route == "/api/inspect":
+                raw = read(donor, "-n", "-u")
                 return JSONResponse(
-                    {"raw": tags, "display": read(donor), "private": True, "policy": 1}
+                    {
+                        "raw": raw,
+                        "display": read(donor, "-u"),
+                        "private": True,
+                        "policy": capture.VERSION,
+                        **capture.inventory(raw),
+                    }
                 )
+            tags = read(donor, "-n")
         target = save("target")
         facts = image(target)
         ext = formats[facts[0]]
@@ -277,72 +330,29 @@ def process(files, p, route):
         before = read(target, "-n")
         if any(
             x in files["target"] for x in (b"caBX", b"C2PA", b"c2pa", b"jumb", b"JUMBF")
+        ) or any(
+            token in key.lower()
+            for key in before
+            for token in ("digitalsourcetype", "aiinfo", "generative", "c2pa", "jumbf")
         ):
-            raise HTTPException(422, "Possible signed content. Preserve the original.")
-        opts = []
-        if clean or not p.location:
-            opts += [
-                "-GPS:all=",
-                "-XMP-exif:GPS*=",
-                "-XMP-iptcExt:Location*=",
-                "-XMP-photoshop:City=",
-                "-XMP-photoshop:State=",
-                "-XMP-photoshop:Country=",
-                "-IPTC:City=",
-                "-IPTC:Province-State=",
-                "-IPTC:Country-PrimaryLocationName=",
-                "-XMP-iptcCore:Location=",
-                "-MakerNotes=",
-                "-IFD1:all=",
-            ]
-        fields = []
-        if clean:
-            opts += [
-                "-EXIF:SerialNumber=",
-                "-EXIF:LensSerialNumber=",
-                "-EXIF:OwnerName=",
-            ]
-        else:
-            selected = groups.copy()
-            if not p.descriptive:
-                selected = {"IFD0": "Make Model", "ExifIFD": groups["ExifIFD"]}
-            if p.identifiers:
-                selected["ExifIFD"] += " " + private
-            if p.location and all("GPS:" + k in tags for k in gps.split()[:4]):
-                selected["GPS"] = gps
-            if ext != "jpg":
-                selected.pop("IPTC", None)
-            fields = [
-                g + ":" + k
-                for g, names in selected.items()
-                for k in names.split()
-                if g + ":" + k in tags
-            ]
-            if (
-                "ExifIFD:DateTimeOriginal" in fields
-                and "XMP-exif:DateTimeOriginal" in fields
-            ):
-                fields.remove("XMP-exif:DateTimeOriginal")
-            if "GPS" in selected:
-                for a, b in [
-                    ("GPSAltitude", "GPSAltitudeRef"),
-                    ("GPSSpeed", "GPSSpeedRef"),
-                    ("GPSImgDirection", "GPSImgDirectionRef"),
-                    ("GPSTrack", "GPSTrackRef"),
-                    ("GPSDateStamp", "GPSTimeStamp"),
-                ]:
-                    pair = {"GPS:" + a, "GPS:" + b}
-                    if not pair.issubset(fields):
-                        fields = [k for k in fields if k not in pair]
-            if not fields:
+            raise HTTPException(
+                422, "Possible signed content or disclosure. Preserve the original."
+            )
+        transfer = capture.Transfer() if clean else capture.plan(tags, p, ext)
+        opts = capture.removal_options(clean, p.location, transfer)
+        if not clean:
+            if not transfer.sources:
                 raise HTTPException(
                     422,
-                    "No eligible capture fields. Save without original data or choose another original.",
+                    "No eligible capture fields. Choose another original or save without its data.",
                 )
             opts += [
                 "-TagsFromFile",
                 donor,
-                *["-" + f for f in fields],
+                *[
+                    "-" + dst if dst == src else "-" + dst + "<" + src
+                    for dst, src in transfer.sources.items()
+                ],
                 f"-ExifIFD:ExifImageWidth={facts[1][0]}",
                 f"-ExifIFD:ExifImageHeight={facts[1][1]}",
             ]
@@ -352,24 +362,26 @@ def process(files, p, route):
             raise HTTPException(
                 422, "Pixel, orientation or profile verification failed"
             )
-        if (clean or not p.location) and any("gps" in k.lower() for k in after):
+        if (clean or not p.location) and any(capture.is_location(k) for k in after):
             raise HTTPException(422, "Location remains. Export a fresh PNG instead.")
-        report = {f: "copied" if tags[f] == after.get(f) else "failed" for f in fields}
+        if clean and capture.clean_ids.intersection(after):
+            raise HTTPException(
+                422, "Device identifiers remain. Export a fresh PNG instead."
+            )
+        if (
+            not clean
+            and (
+                after.get("ExifIFD:ExifImageWidth"),
+                after.get("ExifIFD:ExifImageHeight"),
+            )
+            != facts[1]
+        ):
+            raise HTTPException(422, "The saved EXIF dimensions could not be verified.")
+        report = transfer.report(tags, before, after)
         archive = io.BytesIO()
         with zipfile.ZipFile(archive, "w") as z:
             z.write(target, "image." + ext)
-            z.writestr(
-                "report.json",
-                json.dumps(
-                    {
-                        "fields": report,
-                        "status": "partial"
-                        if "failed" in report.values()
-                        else "verified",
-                        "removed": [k for k in before if k not in after],
-                    }
-                ),
-            )
+            z.writestr("report.json", json.dumps(report))
         return Response(archive.getvalue(), media_type="application/zip")
 
 
@@ -387,7 +399,7 @@ def capabilities():
         limits=limits,
         formats=list(formats),
         donors=["HEIC", "HEIF", "TIFF", *formats],
-        policy=1,
+        policy=capture.VERSION,
     )
 
 

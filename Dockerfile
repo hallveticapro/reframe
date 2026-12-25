@@ -11,7 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libimage-exifto
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && python -m pip uninstall -y pip && rm -rf /usr/local/lib/python3.13/ensurepip
-COPY server.py .
+COPY server.py capture.py .
 COPY LICENSE THIRD_PARTY_NOTICES.md ./
 COPY --from=build /build/dist dist
 ARG REVISION=local
