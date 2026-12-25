@@ -2,7 +2,7 @@ import { MemoryFileSystem, ZeroPerl } from "@6over3/zeroperl-ts";
 import script from "exiftool-vendored.pl/bin/exiftool?raw";
 import { transfer } from "./capture";
 import fields from "./fields.json";
-import { inspect } from "./parse";
+import { inspect, samePayload } from "./parse";
 import type { Tags } from "./model";
 import type { MetadataJob, Output } from "./localMetadata";
 async function processFile({
@@ -135,12 +135,7 @@ async function processFile({
     facts.w !== saved.w ||
     facts.h !== saved.h ||
     before["IFD0:Orientation"] !== after["IFD0:Orientation"] ||
-    parts.length !== check.length ||
-    parts.some(
-      (part, i) =>
-        part.length !== check[i].length ||
-        part.some((v, j) => v !== check[i][j]),
-    ) ||
+    !samePayload(parts, check) ||
     (!policy.clean &&
       (after["ExifIFD:ExifImageWidth"] !== facts.w ||
         after["ExifIFD:ExifImageHeight"] !== facts.h))

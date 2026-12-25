@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { crc32 } from "node:zlib";
 import * as fc from "fast-check";
-import { inspect } from "../src/parse.ts";
+import { inspect, samePayload } from "../src/parse.ts";
 import Anime from "../src/anime.cjs";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -313,5 +313,86 @@ test("a filename match elsewhere in the batch takes priority over the visible up
   assert.deepEqual(
     ambiguous.rows.map((r) => r.originalId),
     [undefined, 3],
+  );
+});
+
+const chunk = (name, data) => {
+  const block = Buffer.alloc(12 + data.length);
+  block.writeUInt32BE(data.length);
+  block.write(name, 4);
+  block.set(data, 8);
+  block.writeUInt32BE(crc32(block.subarray(4, -4)), block.length - 4);
+  return block;
+};
+const png = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC",
+  "base64",
+);
+const pixels = (image) => {
+  const parts = [];
+  inspect(image, false, parts);
+  return parts.map((part) => Buffer.from(part));
+};
+test("PNG verification binds compressed pixels and color information but permits metadata edits", () => {
+  const base = pixels(png);
+  assert.deepEqual(
+    base.map((part) => part.toString("ascii", 4, 8)),
+    ["IHDR", "IDAT"],
+  );
+  const add = (...blocks) =>
+    Buffer.concat([png.subarray(0, 33), ...blocks, png.subarray(33)]);
+  for (const name of ["eXIf", "tEXt", "iTXt", "zTXt"])
+    assert.deepEqual(pixels(add(chunk(name, Buffer.from("metadata")))), base);
+  for (const name of [
+    "iCCP",
+    "sRGB",
+    "gAMA",
+    "cHRM",
+    "tRNS",
+    "PLTE",
+    "sBIT",
+    "cICP",
+    "bKGD",
+    "cLLI",
+    "mDCV",
+  ]) {
+    const bytes = Buffer.from([0, 1, 2]);
+    assert.notDeepEqual(pixels(add(chunk(name, bytes))), base, name);
+  }
+  fc.assert(
+    fc.property(fc.uint8Array({ minLength: 1, maxLength: 128 }), (data) => {
+      const extra = chunk("IDAT", data);
+      assert.deepEqual(pixels(add(extra)), [base[0], extra, base[1]]);
+    }),
+  );
+});
+test("PNG rejects split image data interrupted by a different chunk", () => {
+  assert.throws(() =>
+    inspect(
+      Buffer.concat([
+        png.subarray(0, 33),
+        chunk("IDAT", [1]),
+        chunk("tEXt", [0]),
+        png.subarray(33),
+      ]),
+    ),
+  );
+});
+test("metadata verification fails closed on missing or changed image bytes", () => {
+  assert.equal(samePayload([], []), false);
+  fc.assert(
+    fc.property(
+      fc.uint8Array({ minLength: 1, maxLength: 4096 }),
+      fc.nat(),
+      (data, at) => {
+        const copy = data.slice();
+        const prefix = data.subarray(0, 1);
+        assert(samePayload([prefix, data], [prefix, copy]));
+        copy[at % copy.length] ^= 1;
+        assert(!samePayload([prefix, data], [prefix, copy]));
+        assert(!samePayload([prefix, data], [prefix]));
+        assert(!samePayload([prefix, data], [prefix, data.slice(1)]));
+      },
+    ),
   );
 });

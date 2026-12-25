@@ -1,7 +1,32 @@
-const crc = Array.from({ length: 256 }, (_, c) => {
+const crc = Uint32Array.from({ length: 256 }, (_, c) => {
   for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
   return c;
 });
+const pngImageChunks = new Set([
+  "IHDR",
+  "IDAT",
+  "PLTE",
+  "tRNS",
+  "iCCP",
+  "cHRM",
+  "sRGB",
+  "gAMA",
+  "sBIT",
+  "cICP",
+  "mDCV",
+  "cLLI",
+  "bKGD",
+]);
+export function samePayload(before: Uint8Array[], after: Uint8Array[]) {
+  if (!before.length || before.length !== after.length) return false;
+  return before.every((part, i) => {
+    const other = after[i];
+    if (part.length !== other.length) return false;
+    for (let j = 0; j < part.length; j++)
+      if (part[j] !== other[j]) return false;
+    return true;
+  });
+}
 export function inspect(b: Uint8Array, original = false, parts?: Uint8Array[]) {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength),
     n = b.length;
@@ -24,8 +49,11 @@ export function inspect(b: Uint8Array, original = false, parts?: Uint8Array[]) {
   if (str(0, 8) === "\x89PNG\r\n\x1a\n") {
     format = "png";
     let i = 8,
+      dataEnded = false,
+      dataStarted = false,
       end = false;
     while (i < n) {
+      check(i + 12 <= n);
       const len = v.getUint32(i),
         t = str(i + 4, 4),
         next = i + 12 + len;
@@ -46,7 +74,15 @@ export function inspect(b: Uint8Array, original = false, parts?: Uint8Array[]) {
       if (t === "cICP") highDepth = true;
       if (t === "acTL") throw Error("Animated PNG is unsupported");
       if (t === "caBX") containers++;
-      if (t === "IDAT") pixels += len;
+      if (t === "IDAT") {
+        check(!dataEnded);
+        dataStarted = true;
+        pixels += len;
+      } else if (dataStarted) dataEnded = true;
+      if (parts && pngImageChunks.has(t)) {
+        check(parts.length < 262144);
+        parts.push(b.subarray(i, next));
+      }
       if (t === "IEND") {
         check(len === 0);
         end = true;

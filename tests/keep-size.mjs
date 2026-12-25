@@ -16,8 +16,9 @@ exif = Image.Exif()
 exif[274]=6
 profile=ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
 source.save("artifacts/keep/trail.jpg",icc_profile=profile,quality=94,progressive=True,exif=exif)
-source.save("artifacts/keep/trail.png")
-source.save("artifacts/keep/trail.webp",quality=94)
+source.putalpha(Image.linear_gradient("L").resize(source.size))
+source.save("artifacts/keep/trail.png",icc_profile=profile)
+source.save("artifacts/keep/trail.webp",quality=94,icc_profile=profile)
 Image.new("RGB",(140,110),"blue").save("artifacts/keep/trail.heic")
 `,
 ]);
@@ -131,7 +132,9 @@ from pathlib import Path
 a,b=[Path(arg) for arg in sys.argv[1:]]
 source,output=Image.open(a),Image.open(b)
 assert source.size==output.size and source.tobytes()==output.tobytes()
-assert source.info.get("icc_profile")==output.info.get("icc_profile")
+assert source.info["icc_profile"]==output.info["icc_profile"]
+if source.format in ["PNG","WEBP"]:
+    assert "A" in source.getbands() and source.getchannel("A").getextrema()==(0,255)
 if source.format=="JPEG":
     def scan(f):
         raw=f.read_bytes()
