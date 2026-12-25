@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- Choose 1× in Finish for metadata-only copies without WebGL, format conversion or pixel changes. The default remains 3×.
+- Add either photo first. Preview HEIC details, confirm uncertain matches and review GPS choices before processing.
+- Use the responsive filmstrip, side-by-side metadata, shared zoom, keyboard controls, real sample, native sharing, retry and undo.
+- Improve XMP-only capture, IPTC mappings, location exclusions, verification, timeout isolation and server memory use.
+- Add mobile, accessibility, browser, GPU recovery, security and metadata regression checks. See [verification](docs/TRACEABILITY.md) for test scope.
+
 ## 1.0.1
 
 Preview original metadata locally before pairing, show the selected iPhone HEIC and reset a completed single export when adding its first original.

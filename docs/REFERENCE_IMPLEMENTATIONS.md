@@ -20,3 +20,7 @@ This audit covers static application paths. Exact framework versions, site-wide 
 ## Live browser observations
 
 Playwright Chromium loaded both public interfaces with a synthetic red PNG. Waifu2x loaded a reCAPTCHA worker, Google Analytics and advertising resources. Its Convert button remained disabled during the attempted 3× capture. No challenge was bypassed. Unmade exposed a download after selection and sent a Fathom ping. Neither absence of an observed file POST after selection nor the static analysis guarantees site privacy. Reframe does not embed these resources.
+
+## 1.1.0 compatibility decision
+
+The owner requested a direct 1× setting for metadata transfer. In Finish, this now keeps the edit’s encoding, upright display orientation, size, profile and pixels. At 1× without an original, the copy retains all bytes, including any location. Upscale only at 1× continues to use the seven upstream programs for the reference comparison. Larger factors use the same upstream routine in both tools. See [acceptance evidence](TRACEABILITY.md) for the tested scope and differences.
