@@ -50,6 +50,7 @@ for (let i = 0; i < repeats; i++) {
           localStorage.setItem("reframe", JSON.stringify({ scale }));
           const monitor = (window.monitor = {
             gaps: [],
+            frames: [],
             tasks: [],
             stages: [],
           });
@@ -59,6 +60,15 @@ for (let i = 0; i < repeats; i++) {
                 monitor.tasks.push(Math.round(entry.duration));
           }).observe({ type: "longtask" });
           let last = performance.now();
+          let previousFrame = last;
+          const tick = () => {
+            const now = performance.now();
+            if (monitor.start && !monitor.end)
+              monitor.frames.push(Math.round(now - previousFrame));
+            previousFrame = now;
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
           setInterval(() => {
             const now = performance.now();
             if (monitor.start && !monitor.end)
@@ -144,10 +154,11 @@ for (let i = 0; i < repeats; i++) {
         const file = readFileSync(await (await download).path());
         await page.locator(".receipt").waitFor();
         const timing = await page.evaluate(() => {
-          const { start, end, gaps, tasks, stages } = window.monitor;
+          const { start, end, gaps, frames, tasks, stages } = window.monitor;
           return {
             ms: Math.round(end - start),
-            maxGap: Math.max(...gaps),
+            maxGap: Math.max(0, ...gaps),
+            frameGap: Math.max(0, ...frames),
             blocking: tasks.reduce((s, t) => s + Math.max(0, t - 50), 0),
             stages,
           };
@@ -192,7 +203,9 @@ for (const [key, rows] of results) {
     median("ms"),
     "ms to result,",
     median("maxGap"),
-    "ms peak UI gap,",
+    "ms peak timer gap,",
+    median("frameGap"),
+    "ms peak frame gap,",
     median("blocking"),
     "ms blocking",
   );

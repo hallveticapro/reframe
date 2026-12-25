@@ -19,6 +19,8 @@
 | §§6–8, privacy | `tests/privacy.mjs` checks the request allowlist, storage, masked search, private text in the accessibility tree, escaped metadata, preference reset, object URL cleanup and operation when local storage is blocked in Chromium and WebKit. Only changed preferences create an entry. |
 | M01–03, U01, R01–04 | `details.ts` puts capture data first. The comparison uses the qualified source and destination values after verification. `pair.mjs` checks HEIC capture details in the first viewport and at 200% text size. `privacy.mjs` checks that Transferred shows only verified values and that Review shows a conflicting XMP date separately from the EXIF date. |
 | F01–02, U01 | `repeat.mjs` counts both scans of a new paired image, then one final scan when only GPS or the original changes. `resilience.mjs` simulates a browser refusing to start a worker, then re-enables it and imports a file. The metadata writer enforces the edit byte limit while receiving output. |
+| F01, R01–04 | `worker.ts` decodes the output and closes the bitmap. `processing.ts` compares dimensions and falls back to the browser image decoder. `resilience.mjs` rejects a mismatched width, then exercises that fallback. `benchmark.mjs` measures elapsed time, timer gaps and frame gaps separately. |
+| U01, B01 | `progress.mjs` checks the busy indicator before the first byte, a measured half download, tab navigation protection during work, focus recovery, cancellation and a retry with no duplicate export. |
 
 ## 2.0.1 export performance
 

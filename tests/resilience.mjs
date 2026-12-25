@@ -229,8 +229,43 @@ await page.evaluate(() => (window.allowProcessing = true));
 await page.getByRole("button", { name: "Clear all", exact: true }).click();
 await files.setInputFiles(await file("recovered.png"));
 await page.locator(".pair img").waitFor();
+await page.evaluate(() => {
+  const post = Worker.prototype.postMessage;
+  const decode = HTMLImageElement.prototype.decode;
+  HTMLImageElement.prototype.decode = async function () {
+    await decode.call(this);
+    if (this.naturalWidth === 153) window.fallbackDecoded = true;
+  };
+  Worker.prototype.postMessage = function (data, ...args) {
+    if (data.preview === false) {
+      const receive = this.onmessage;
+      this.onmessage = (event) => {
+        const scan = event.data.result;
+        if (scan?.decoded) {
+          if (window.useFallback) delete scan.decoded;
+          else scan.decoded.width++;
+        }
+        receive.call(this, event);
+      };
+    }
+    post.call(this, data, ...args);
+  };
+});
+const verified = [];
+page.on("download", (d) => verified.push(d.suggestedFilename()));
+await action.click();
+await page
+  .getByText(/Output verification failed/)
+  .first()
+  .waitFor();
+assert.deepEqual(verified, []);
+await page.evaluate(() => (window.useFallback = true));
+const recovered = page.waitForEvent("download");
+await action.click();
+assert.equal((await recovered).suggestedFilename(), "recovered_optimized.png");
+assert(await page.evaluate(() => window.fallbackDecoded));
 assert.deepEqual(errorMessages, []);
 console.log(
-  "Cancellation, unavailable/lost GPU, simulated memory failure, stale reads, mixed batches, ZIP, local recovery, retry and offline exports passed",
+  "Cancellation, GPU and memory failure, stale reads, ZIP, offline exports, blocked worker recovery, dimension rejection and fallback decoding passed",
 );
 await browser.close();

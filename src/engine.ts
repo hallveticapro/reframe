@@ -17,16 +17,17 @@ if (worker)
     worker = undefined;
   };
 let queue = Promise.resolve();
+export type Inspection = Scan & { decoded?: { width: number; height: number } };
 export function analyze(
   file: Blob,
   signal: AbortSignal,
   { original = false, metadata = true, preview = false } = {},
-): Promise<Scan> {
+): Promise<Inspection> {
   const limit = original ? 64 : editLimitMiB;
   if (file.size > limit * MiB)
     throw Error("Choose a photo under " + limit + " MB.");
   if (!file.size) throw Error("This file is empty. Choose another photo.");
-  return request<Scan>({ file, original, metadata, preview }, signal);
+  return request<Inspection>({ file, original, metadata, preview }, signal);
 }
 
 function request<T extends Scan | Blob | null>(

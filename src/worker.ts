@@ -3,6 +3,7 @@ import { inspect } from "./parse";
 import { preview } from "./similarity";
 import { heif, webpMetadata } from "./containers";
 import type { Scan, Tags } from "./model";
+import type { Inspection } from "./engine";
 import { draw, type RenderRequest } from "./render";
 
 const options = { xmp: true, iptc: true, reviveValues: false };
@@ -26,7 +27,7 @@ async function scan(
   original: boolean,
   metadata: boolean,
   thumbnailRequested: boolean,
-): Promise<Scan> {
+): Promise<Inspection> {
   const data = new Uint8Array(await file.arrayBuffer());
   const type = (i: number) => String.fromCharCode(...data.subarray(i, i + 4));
   const iso = type(4) === "ftyp";
@@ -82,15 +83,17 @@ async function scan(
       } catch {}
     }
   } else if (
-    thumbnailRequested &&
-    typeof OffscreenCanvas === "function" &&
-    typeof OffscreenCanvas.prototype.convertToBlob === "function" &&
-    typeof createImageBitmap === "function"
+    typeof createImageBitmap === "function" &&
+    (!thumbnailRequested ||
+      (typeof OffscreenCanvas === "function" &&
+        typeof OffscreenCanvas.prototype.convertToBlob === "function"))
   ) {
     const bitmap = await createImageBitmap(file).catch(() => null);
     if (bitmap) {
       try {
-        return await preview(bitmap, result);
+        if (thumbnailRequested) return await preview(bitmap, result);
+        const { width, height } = bitmap;
+        return { ...result, decoded: { width, height } };
       } finally {
         bitmap.close();
       }
