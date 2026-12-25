@@ -668,11 +668,11 @@ dialog.metadata {
 .metadata .dialog-body {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
 }
 .metadata .dialog-actions {
   position: static;
   flex: none;
+  flex-wrap: wrap;
 }
 .meta-controls {
   padding: 16px var(--pad);
@@ -725,6 +725,7 @@ dialog.metadata {
 .meta-filter {
   display: flex;
   gap: 7px;
+  flex-wrap: wrap;
 }
 .meta-filter button {
   min-width: 44px;
@@ -732,7 +733,7 @@ dialog.metadata {
 }
 .table-wrap {
   overflow: auto;
-  overscroll-behavior: contain;
+  min-height: min(12rem, 42dvh);
   scrollbar-gutter: stable;
 }
 table {
@@ -795,6 +796,13 @@ tr > *:last-child {
   padding: 30px var(--pad);
   font-size: var(--sm);
   color: var(--muted);
+}
+.metadata .no-matches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: none;
 }
 
 .keep-size {

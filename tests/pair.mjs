@@ -74,11 +74,31 @@ const compare = page.getByRole("button", {
 });
 await compare.click();
 const originalColumn = page.locator('tbody td[data-label="Original"]');
+const inView = async (locator) =>
+  locator.evaluate((el) => {
+    const { top, bottom } = el.getBoundingClientRect();
+    const dialog = el.closest("dialog");
+    const view = el.closest(".table-wrap").getBoundingClientRect();
+    return (
+      top >=
+        Math.max(
+          view.top,
+          dialog.querySelector(".dialog-head").getBoundingClientRect().bottom,
+        ) &&
+      bottom <=
+        Math.min(
+          view.bottom,
+          dialog.querySelector(".dialog-actions").getBoundingClientRect().top,
+          innerHeight,
+        )
+    );
+  });
 await originalColumn.filter({ hasText: "Fixture" }).waitFor();
 assert(
   (await originalColumn.allTextContents()).includes("2021:09:01 12:00:00"),
 );
 assert.equal((await page.locator(".masked").count()) > 0, true);
+assert(await inView(originalColumn.filter({ hasText: "Fixture" })));
 await page.getByRole("button", { name: "Reveal private details" }).click();
 assert.equal(await page.locator(".masked").count(), 0);
 await page.getByRole("button", { name: "Close", exact: true }).click();
@@ -95,6 +115,30 @@ await page
 await compare.click();
 assert((await originalColumn.allTextContents()).includes("Prime"));
 assert((await page.locator(".masked").count()) > 0);
+const captured = originalColumn.filter({ hasText: "2021:09:01 12:00:00" });
+assert(await inView(captured));
+await page.setViewportSize({ width: 320, height: 568 });
+await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+await captured.scrollIntoViewIfNeeded();
+assert(
+  await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth <=
+      document.documentElement.clientWidth,
+  ),
+  "The paired export bar must fit at 200% text size",
+);
+assert(
+  await inView(captured),
+  "The capture date must remain reachable at 200% text size",
+);
+await page
+  .getByRole("button", { name: "Private JSON" })
+  .scrollIntoViewIfNeeded();
+await page.evaluate(() =>
+  document.documentElement.style.removeProperty("font-size"),
+);
+await page.setViewportSize({ width: 375, height: 812 });
 await page.getByRole("button", { name: "Close", exact: true }).click();
 assert.deepEqual(uploads, []);
 await page.screenshot({ path: "artifacts/pair.png" });

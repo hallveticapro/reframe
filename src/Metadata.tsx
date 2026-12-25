@@ -9,7 +9,13 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { comparison, isIdentifier, isLocation } from "./details";
-import { type Photo, type Row, reviewMessage, verifiedFields } from "./model";
+import {
+  type Photo,
+  type Row,
+  isTransferred,
+  reviewMessage,
+  verifiedFields,
+} from "./model";
 import { Dialog, SearchField, Thumbnail } from "./ui";
 
 type Props = {
@@ -19,6 +25,9 @@ type Props = {
   onClose: () => void;
   openSnapshot: () => void;
 };
+const needsReview = (status: string) =>
+  status === "failed" || status === "conflict" || status === "unsupported";
+
 export function Metadata({
   original,
   row,
@@ -28,9 +37,9 @@ export function Metadata({
 }: Props) {
   const [query, setQuery] = useState("");
   const [reveal, setReveal] = useState(false);
-  const [filter, setFilter] = useState<"All" | "Changes" | "Transferred">(
-    "All",
-  );
+  const [filter, setFilter] = useState<
+    "All" | "Changes" | "Transferred" | "Review"
+  >("All");
   const groups = useMemo(() => comparison(original, row), [original, row]);
   const columns = [
     original && "Original",
@@ -43,18 +52,9 @@ export function Metadata({
       group,
       fields: fields.filter((f) => {
         if (filter === "Changes" && !f.changed) return false;
-        if (
-          filter === "Transferred" &&
-          ![
-            "copied",
-            "equivalent",
-            "failed",
-            "conflict",
-            "unsupported",
-            "excluded",
-          ].includes(f.status)
-        )
-          return false;
+        if (filter === "Transferred" && !isTransferred(f.status)) return false;
+        if (filter === "Review" && !needsReview(f.status)) return false;
+        if (!normalized) return true;
         const sensitive = isLocation(f.key) || isIdentifier(f.key);
         return [
           f.key,
@@ -74,6 +74,9 @@ export function Metadata({
   );
   const report = row?.result?.report;
   const copied = verifiedFields(report);
+  const review = groups.some((g) =>
+    g.fields.some((f) => needsReview(f.status)),
+  );
   return (
     <Dialog title="Metadata comparison" className="metadata" onClose={onClose}>
       <div className="meta-controls">
@@ -85,7 +88,7 @@ export function Metadata({
               : row.result.mode === "Clean"
                 ? "Location and device cleanup verified."
                 : row.result.mode === "Upscale"
-                  ? "Upscale only. Original metadata was skipped."
+                  ? "Upscale only. No camera details were restored."
                   : row.result.rendered
                     ? "No original supplied."
                     : "Unchanged copy. All existing metadata kept."}{" "}
@@ -98,7 +101,16 @@ export function Metadata({
         ) : (
           <p className="note">
             <ShieldCheck />
-            Local preview. Some camera fields are only available when processed.
+            {original?.state === "reading"
+              ? "Reading your original…"
+              : original &&
+                  groups.some(
+                    (g) =>
+                      g.group === "Capture" &&
+                      g.fields.some((f) => f.values[0]),
+                  )
+                ? "Camera details from your original. Export checks for more."
+                : "Local preview. Export can find more details."}
           </p>
         )}
         <div className="meta-search">
@@ -130,6 +142,7 @@ export function Metadata({
                 "All",
                 "Changes",
                 ...(row.result.restored ? ["Transferred" as const] : []),
+                ...(review ? ["Review" as const] : []),
               ] as const
             ).map((key) => (
               <button
@@ -213,7 +226,20 @@ export function Metadata({
         </div>
       ) : (
         <div className="no-matches">
-          No matching fields. Try a different search or filter.
+          <span role="status">No matching fields.</span>
+          <button
+            className="plain"
+            onClick={(event) => {
+              setFilter("All");
+              setQuery("");
+              event.currentTarget
+                .closest("dialog")
+                ?.querySelector<HTMLInputElement>("input[type=search]")
+                ?.focus();
+            }}
+          >
+            Reset filters
+          </button>
         </div>
       )}
       <div className="dialog-actions">

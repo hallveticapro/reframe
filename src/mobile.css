@@ -566,17 +566,15 @@
     font-size: 0.75rem;
   }
 }
-@media (max-height: 560px) {
+@media (max-height: 636px) {
   .metadata .dialog-body {
     display: block;
-    overflow: auto;
   }
   .metadata .meta-controls {
     padding-block: 8px;
   }
-  .metadata .dialog-actions {
-    position: sticky;
-  }
+}
+@media (max-height: 560px) {
   .full-view .view-tools {
     flex-direction: row;
     flex-wrap: nowrap;
@@ -791,6 +789,7 @@
   }
   .dock-output .gps-button {
     min-width: 50px;
+    flex: none;
     color: var(--muted);
   }
   .dock-output .gps-button[aria-pressed="true"] {
@@ -1087,7 +1086,6 @@
 @media (max-width: 360px) {
   .dock-output button {
     font-size: 0.75rem;
-    white-space: nowrap;
   }
   .dock-output button:first-child {
     gap: 0;

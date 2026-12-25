@@ -59,7 +59,13 @@ export function captureTime(tags: Tags) {
   if (!match) return text;
   const [, year, month, day, hour, minute] = match;
   const date = new Date(Date.UTC(+year, +month - 1, +day, +hour, +minute));
-  if (date.getUTCMonth() !== +month - 1 || date.getUTCDate() !== +day)
+  if (
+    date.getUTCFullYear() !== +year ||
+    date.getUTCMonth() !== +month - 1 ||
+    date.getUTCDate() !== +day ||
+    date.getUTCHours() !== +hour ||
+    date.getUTCMinutes() !== +minute
+  )
     return text;
   return new Intl.DateTimeFormat(undefined, {
     month: "short",
@@ -156,29 +162,21 @@ export function humanLabel(key: string) {
         .replace(/[-_]/g, " ");
 }
 const groups = {
-  File: [
-    "Name",
-    "Format",
-    "Dimensions",
-    "Size",
-    "Color profile",
-    "Content signals",
-  ],
   Capture: [
     "DateTimeOriginal",
-    "OffsetTimeOriginal",
-    "SubSecTimeOriginal",
-    "CreateDate",
-    "Make",
     "Model",
-    "LensMake",
+    "Make",
     "LensModel",
+    "LensMake",
     "LensInfo",
     "FNumber",
     "ExposureTime",
     "ISO",
     "FocalLength",
     "FocalLengthIn35mmFormat",
+    "OffsetTimeOriginal",
+    "SubSecTimeOriginal",
+    "CreateDate",
     "Flash",
     "WhiteBalance",
     "ExposureMode",
@@ -212,16 +210,18 @@ const groups = {
     "Keywords",
     "Rating",
   ],
+  File: [
+    "Name",
+    "Format",
+    "Dimensions",
+    "Size",
+    "Color profile",
+    "Content signals",
+  ],
   "Other details": [] as string[],
 };
 function display(photo: Photo | Result | undefined) {
   if (!photo) return {};
-  const tags: Tags = { ...photo.tags };
-  if ("report" in photo && photo.report?.values)
-    for (const [qualified, value] of Object.entries(photo.report.values)) {
-      const key = qualified.split(":").at(-1)!;
-      if (tags[key] == null) tags[key] = value;
-    }
   const out: Record<string, string> = {
     Name: photo.file.name,
     Format: fileType(photo),
@@ -242,7 +242,7 @@ function display(photo: Photo | Result | undefined) {
           ? "No matching containers"
           : "",
   };
-  for (const [key, value] of Object.entries(tags)) {
+  for (const [key, value] of Object.entries(photo.tags)) {
     if (
       [
         "ImageWidth",
@@ -289,7 +289,13 @@ export function comparison(original?: Photo, row?: Row) {
       const info = statuses.get(key);
       const source = info && report?.sources?.[info.qualified];
       const values = columns.map((t) => (Object.hasOwn(t, key) ? t[key] : ""));
-      if (source && !values[0]) values[0] = columns[0][short(source)] || "";
+      if (info && report) {
+        const from = source ?? info.qualified;
+        if (report.sourceValues && Object.hasOwn(report.sourceValues, from))
+          values[0] = textValue(short(from), report.sourceValues[from]);
+        if (report.values && Object.hasOwn(report.values, info.qualified))
+          values[2] = textValue(field, report.values[info.qualified]);
+      }
       const group = isLocation(field)
         ? "Location"
         : Object.entries(groups).find(([, keys]) =>

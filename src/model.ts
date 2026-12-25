@@ -98,6 +98,7 @@ export type Report = {
   sources?: Record<string, string>;
   warning?: "layout" | "writer";
   values?: Tags;
+  sourceValues?: Tags;
 };
 export function reviewMessage(report: Report) {
   if (report.warning === "layout")
@@ -106,10 +107,10 @@ export function reviewMessage(report: Report) {
     return "Reframe couldn’t confirm every metadata change. Check the details before saving.";
   return "Review fields marked failed or unsupported before saving.";
 }
+export const isTransferred = (status: string) =>
+  status === "copied" || status === "equivalent";
 export const verifiedFields = (report?: Report) =>
-  Object.values(report?.fields || {}).filter(
-    (s) => s === "copied" || s === "equivalent",
-  ).length;
+  Object.values(report?.fields || {}).filter(isTransferred).length;
 export type Result = Scan & {
   file: File;
   report?: Report;

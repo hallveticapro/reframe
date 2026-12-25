@@ -16,6 +16,8 @@ const camera = execFileSync(
     "-",
     "-Model=Test Camera",
     "-Make=Example",
+    "-ExifIFD:DateTimeOriginal=2020:09:01 10:00:00",
+    "-XMP-exif:DateTimeOriginal=2010:09:01 10:00:00",
     "-SerialNumber=" + serial,
     "-GPSLatitude=30",
     "-GPSLatitudeRef=N",
@@ -132,6 +134,11 @@ try {
   assert(!(await meta.ariaSnapshot()).includes(serial));
   await search.fill(serial);
   await meta.getByText(/No matching fields/).waitFor();
+  await btn("Reset filters").click();
+  assert.equal(await search.inputValue(), "");
+  assert(await search.evaluate((el) => el === document.activeElement));
+  assert(!(await meta.innerHTML()).includes(serial));
+  await search.fill(serial);
   await btn("Reveal private details").click();
   await meta.getByText(serial, { exact: true }).waitFor();
   await btn("Done").click();
@@ -154,6 +161,27 @@ try {
   await p.locator(".primary:enabled").click();
   const file = await event;
   assert(file.suggestedFilename().startsWith(marker));
+  await btn("View metadata").click();
+  await btn("Transferred").click();
+  const statuses = () =>
+    meta
+      .locator("[data-status]")
+      .evaluateAll((items) => items.map((el) => el.dataset.status));
+  const copied = await statuses();
+  assert(
+    copied.length > 0 &&
+      copied.every((s) => s === "copied" || s === "equivalent"),
+  );
+  assert(
+    (await meta.locator("table").innerText()).includes("2020:09:01 10:00:00"),
+  );
+  await btn("Review").click();
+  assert.deepEqual(await statuses(), ["conflict"]);
+  assert(
+    (await meta.locator("table").innerText()).includes("2010:09:01 10:00:00"),
+  );
+  assert(!(await meta.innerHTML()).includes(serial));
+  await btn("Done").click();
   assert.deepEqual(await stores(), [setting]);
   await btn("Clear all").click();
   await btn("Dismiss").click();

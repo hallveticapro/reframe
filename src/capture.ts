@@ -191,6 +191,7 @@ export function transfer(tags: Tags, p: Policy, format: string) {
     return {
       fields: results,
       values: Object.fromEntries(entries.map(([k]) => [k, after[k]])),
+      sourceValues: Object.fromEntries([...used].map((k) => [k, tags[k]])),
       sources: Object.fromEntries(entries.filter(([dst, src]) => dst !== src)),
       status:
         warning || unsupported.size || Object.values(results).includes("failed")

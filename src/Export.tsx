@@ -281,8 +281,8 @@ function ExportSettings({
                   : "Upscale only applies the shaders even at 1×."}
               </p>
               <p>
-                Canvas exports 8-bit SDR and may discard HDR, wide color and
-                existing metadata. PNG is the reference format.
+                Rendering creates an 8-bit SDR copy. HDR, wide color and some
+                metadata may be lost. Reframe keeps recognized source labels.
               </p>
               {w && h && (
                 <p>
