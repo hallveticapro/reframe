@@ -2,6 +2,32 @@
 
 The private repository is hallveticapro/reframe. Workflow release.yml checks Python, TypeScript, npm, browser processing in the built image, and high/critical fixable image findings before publishing. Use GitHub Actions, never a local registry push. Push main for latest and sha-<full commit>. Push a v-prefixed release tag for a semantic image tag. Verify the registry digest in the successful push log and use the digest for rollout. A fresh tag build can differ from main, so compare digests before promotion.
 
+## 1.1.0 live release · 25 December 2026 at 05:28 UTC
+
+[Reframe](https://reframe.ahall.dev) runs the following image on the local Arcane agent on DT-10310. [GitHub Actions 51730843971](https://github.com/hallveticapro/reframe/actions/runs/51730843971) verified and published [v1.1.0](https://github.com/hallveticapro/reframe/tree/v1.1.0). The release log and independent GHCR manifest reads agreed for `1.1.0`, `latest` and `sha-c52ac7fdf229f97e4786b6b6963d874664bdab15` at promotion.
+
+```
+ghcr.io/hallveticapro/reframe@sha256:5ac339dae12e852b02168999dc31ea07c481a26ec00cb17b65d5f29c32936c52
+```
+
+Arcane pulled the private SHA tag. Both the tag and digest resolved to Linux amd64 image ID `sha256:64a3863bd829ffed4415007c70b70bc423012dc30906a15c4515fde0f6e8b076`. The project update changed only the image digest. The active container matched that image ID. The HTTPS origin through NPM reported ready at revision `c52ac7fdf229f97e4786b6b6963d874664bdab15`. Use the tag to reproduce this build. The later rollout record and upload test on main do not change the deployed code.
+
+| Scope | Recorded checks |
+|---|---|
+| CI | Lint, type checks, build, 16 Node tests, 34 Python tests, npm audit, Chromium, non-GPU WebKit, offline image and Trivy passed. The Trivy gate covers fixable high and critical findings |
+| Isolated image on Unraid | With network disabled, HEIF metadata restoration, alpha, bad content, filename handling, 96 MiB request limit, disconnect, saturation, shortened timeout, cleanup and retry passed |
+| Browser workflows on the published digest | A separate loopback-only container used the production CPU, memory, tmpfs, UID and request limits. Through a temporary SSH forward, Chromium and WebKit passed the original-first 4032 × 3024 HEIC preview, 1× JPEG/PNG/WebP metadata transfers, paired and local-only 3× exports, GPS controls and mixed ZIP inspection. Chromium matched six local reference cases. A 1536 × 1024 → 4608 × 3072 local render took 4.72 s on this client |
+| Resource checks | Isolated container peak cgroup memory was 208.8 MiB. A disposable marker disappeared from tmpfs on container restart. All three 1× transfers passed again. Temporary container and SSH forward removed. Unraid reported memory limits without swap accounting |
+| Production after promotion | One healthy read-only service, UID/GID 10001, 54.91 MiB at one idle sample, no OOM event, no remaining temporary items. Checked installed entry points, asset names and sizes, headers, Access signing key availability, network, no host port and proxy syntax. No flagged error or fixture markers in the startup log |
+| Public domain | Proxied CNAME and NPM host 75 unchanged. Verified hostname and TLS, HTTP 301 to HTTPS, HTTP/2 302 to Access for the app, API and icon. The exact Access audience, one Approved Emails allow policy and identity provider matched the live configuration. Unsigned origin UI, static assets and photo API requests returned 403 |
+| Pending verification | The public browser reached Google sign-in. No authenticated end-to-end export through Cloudflare was observed. Real iPhone Safari, VoiceOver and Apple Photos import remain manual checks |
+
+**Rollback to 1.0.1.** In Arcane, set only the Reframe image to the following digest. Deploy the project and verify one healthy service, the pulled image ID, HTTPS origin revision `92f2e3c9cdabd695bd98c9bcc932adde81cb1926`, the public Access challenge and unsigned origin rejection. No data migration or DNS change is needed.
+
+```
+ghcr.io/hallveticapro/reframe@sha256:461d3923889ed21d4f1f355f1a0292d1a52aa3b41912554159ae2c18564be753
+```
+
 ## Production configuration
 
 The Arcane project uses deploy/arcane/compose.yaml on the local amd64 agent. Supply IMAGE as ghcr.io/hallveticapro/reframe@sha256 followed by the verified digest separator and hex value, and ACCESS_AUD from the Reframe Cloudflare Access application. Arcane has an existing GHCR registry entry. No application credentials belong in Git. Rendered project values are private. The shared hh-proxy network gives Nginx Proxy Manager access to reframe on port 8080. No host port, appdata photo mount, database, server GPU or public management interface is needed. UID 10001, two CPUs, 3 GiB memory, 128 PIDs and 1 GiB temporary filesystem. Restart unless stopped.
@@ -13,6 +39,19 @@ Use the existing Approved Emails policy and identity provider for the exact host
 Record the prior project revision, digest and proxy settings. Confirm a fresh pull, health, container image ID and reported revision. Verify direct unsigned requests fail, HTTP redirects, TLS validates, and the public URL challenges unauthenticated clients. In a signed-in browser, exercise synthetic local and paired exports, compare dimensions, decoded pixels and EXIF and check the network panel. Verify temporary directories are gone and no private data appears in logs. Check memory and CPU. Never disable authentication for tests.
 
 Update the Arcane project image to the next verified digest and redeploy with the same settings. If checks fail restore the recorded prior digest through Arcane and repeat verification. A first install has no prior release. Stop the new project and disable its proxy host if unsafe. Leave other projects, credentials and DNS alone. There is no migration. See deploy/unraid/README.md for separate LAN and uninstall procedures.
+
+### Repeat the upload lifecycle check
+
+Set `IMAGE` to a verified local digest. This command uses a disposable network-disabled container, the public request limit and a three-second test deadline. Keep the production timeout at 120 seconds.
+
+```sh
+docker run --rm -i --pull never --network none --read-only --cap-drop ALL \
+  --security-opt no-new-privileges=true --memory 3g --cpus 2 --pids-limit 128 \
+  --tmpfs /tmp:rw,noexec,nosuid,nodev,size=1g,mode=1777 \
+  -e MAX_REQUEST_MIB=96 -e JOB_TIMEOUT_SECONDS=3 \
+  "${IMAGE:?Set the verified image digest reference}" \
+  sh -c 'uvicorn server:app --port 8080 --no-access-log & python -' <tests/upload_lifecycle.py
+```
 
 ## Live record, 24 December 2026 Eastern
 
