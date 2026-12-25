@@ -5,7 +5,7 @@ The supplied PRD is retained unchanged. This matrix groups related clauses by se
 | Requirement | Implementation | Evidence and limits |
 |---|---|---|
 | §§1–2, F01 | main.tsx, engine.ts, worker.ts | browser.mjs passed, no POST, 1536 × 1024 to 4608 × 3072 PNG |
-| F02 | server.py and pair.mjs | Synthetic 401 × 301 HEIF plus 1536 × 1024 PNG, dimensions, make, lens and longitude read back. test_api.py checks decoded equality on all three target formats. Full-size camera fixture pending |
+| F02 | server.py and pair.mjs | Synthetic 4032 × 3024 HEIC (image/heic) plus 1536 × 1024 PNG in Chromium and WebKit. Verified 4608 × 3072, make, lens and signed longitude. Verified original-first camera, date and lens preview before processing with zero POST requests, automatic pairing and re-pairing after a finished export. test_api.py checks decoded equality on all three target formats. Physical iPhone capture pending |
 | F03–F05 | Row-owned donor, invalidation, local save, disabled action | pair.mjs removes donor then reruns. resilience.mjs covers offline recovery and donor-only UI. Pending slow extraction and no eligible fields |
 | §2 tools and defaults | main.tsx | Five modes, local preferences and private snapshot. Partial, cleanup policy superseded, no independent Finish cleanup switch |
 | §3.1 R01 | anime.cjs | core.mjs checks all seven shaders and complete upstream hash. Source defaults verified |

@@ -6,7 +6,13 @@ import { render, analyze, decode } from "./engine";
 import "./style.css";
 import { fingerprint, suggest } from "./similarity";
 type Tags = Record<string, unknown>;
-type Photo = { fingerprint?: boolean[]; file: File; url: string; tags: Tags };
+type Photo = {
+  reading?: boolean;
+  fingerprint?: boolean[];
+  file: File;
+  url: string;
+  tags: Tags;
+};
 type Row = Photo & {
   original?: Photo;
   w?: number;
@@ -55,6 +61,47 @@ async function metadata(f: Blob) {
     (await exifr
       .parse(f, { xmp: true, iptc: true, reviveValues: false })
       .catch(() => null)) || {}
+  );
+}
+async function originalMetadata(file: File): Promise<Tags> {
+  const tags = await metadata(file);
+  if (tags.Make || tags.Model || tags.DateTimeOriginal) return tags;
+  try {
+    const capture = await exifr.parse(await file.arrayBuffer(), {
+      reviveValues: false,
+    });
+    return { ...tags, ...capture };
+  } catch {
+    return tags;
+  }
+}
+
+function OriginalSummary({ photo }: { photo: Photo }) {
+  const {
+    Make,
+    Model,
+    LensModel,
+    DateTimeOriginal,
+    CreateDate,
+    latitude,
+    longitude,
+  } = photo.tags;
+  const details = [
+    Model || Make,
+    LensModel,
+    DateTimeOriginal || CreateDate,
+    latitude != null && longitude != null ? "Location available" : null,
+  ].filter(Boolean);
+  return (
+    <div aria-live="polite">
+      {photo.reading
+        ? "Reading original metadata…"
+        : details.length
+          ? details.join(" · ")
+          : Object.keys(photo.tags).length
+            ? "Metadata available in comparison"
+            : "No metadata visible in this browser. Reframe will check the original on the server when you process."}
+    </div>
   );
 }
 async function api(
@@ -138,6 +185,7 @@ function App() {
   const [rows, R] = useState<Row[]>([]),
     [donors, D] = useState<Photo[]>([]),
     [index, I] = useState(0),
+    [previewUrl, setPreviewUrl] = useState(""),
     [prefs, P] = useState(() => {
       try {
         return {
@@ -213,16 +261,21 @@ function App() {
       file,
       url: URL.createObjectURL(file),
       tags: {} as Tags,
+      reading: donor,
     }));
     const newRows: Row[] = donor
       ? []
       : photos.map((p) => ({ ...p, status: "Inspecting" }));
     const all = [...rows, ...newRows],
       pool = donor ? [...donors, ...photos] : donors;
-    if (donor) D(pool);
-    else I(rows.length);
+    if (donor) {
+      D(pool);
+      setPreviewUrl(photos[0].url);
+    } else I(rows.length);
     for (const r of all) {
-      if (r.original || r.result || (!donor && !newRows.includes(r))) continue;
+      if (r.original || (!donor && !newRows.includes(r))) continue;
+      if (r.result && !(donor && all.length === 1 && pool.length === 1))
+        continue;
       const matches = pool.filter((p) => key(p.file) === key(r.file));
       const p =
         all.length === 1 && pool.length === 1 && (donor || !rows.length)
@@ -231,7 +284,10 @@ function App() {
               all.filter((a) => key(a.file) === key(r.file)).length === 1
             ? matches[0]
             : undefined;
-      if (p && !all.some((a) => a.original === p)) r.original = p;
+      if (p && !all.some((a) => a.original === p)) {
+        if (r.result) invalidate(r);
+        r.original = p;
+      }
     }
     R(all);
     T("");
@@ -254,7 +310,9 @@ function App() {
       }
     if (donor)
       for (const p of photos) {
-        p.tags = await metadata(p.file);
+        p.tags = await originalMetadata(p.file);
+        p.reading = false;
+        refresh();
         if (all.length > 1 || pool.length > 1)
           p.fingerprint = await analyze(p.file)
             .then(() => fingerprint(p.file))
@@ -427,7 +485,11 @@ function App() {
           donors.filter((p) => !rows.some((r) => r.original === p)),
         )
       : undefined;
-  const d = row?.original,
+  const d = row
+      ? row.original
+      : restore || mode === "Inspect"
+        ? donors.find((p) => p.url === previewUrl) || donors[0]
+        : undefined,
     server = clean || (restore && rows.some((r) => r.original)),
     columns = [d?.tags, row?.tags, row?.final];
   return (
@@ -495,7 +557,7 @@ function App() {
           ref={orig}
           type="file"
           multiple
-          accept="image/*,.heic,.heif,.tiff"
+          accept="image/*,image/heic,image/heif,.heic,.heif,.tiff"
           onChange={(e) => {
             if (e.target.files) add(e.target.files, true);
             e.target.value = "";
@@ -608,16 +670,28 @@ function App() {
                 <span aria-live="polite">{r.status}</span>
               </button>
             ))}
-            {row && (
+            {(row || d) && (
               <details
-                open={mode === "Inspect" || row.report?.status === "partial"}
+                open={mode === "Inspect" || row?.report?.status === "partial"}
               >
-                <summary>Metadata comparison</summary>
-                <p>
-                  {row.containers} matching containers · Signature hint{" "}
-                  {row.hint ? "present" : "absent"}
-                  {row.result && " · Final verified, no matching containers"}
-                </p>
+                <summary>
+                  Metadata comparison
+                  {d &&
+                    (d.reading
+                      ? " · Reading original…"
+                      : " · Original selected")}
+                </summary>
+                {d && <p>Original · {d.file.name}</p>}
+                {d && !Object.keys(d.tags).length && (
+                  <OriginalSummary photo={d} />
+                )}
+                {row?.containers !== undefined && (
+                  <p>
+                    {row.containers} matching containers · Signature hint{" "}
+                    {row.hint ? "present" : "absent"}
+                    {row.result && " · Final verified, no matching containers"}
+                  </p>
+                )}
                 <table>
                   <thead>
                     <tr>
@@ -639,7 +713,7 @@ function App() {
                     ))}
                   </tbody>
                 </table>
-                <pre>{JSON.stringify(row.report, null, 2)}</pre>
+                <pre>{JSON.stringify(row?.report, null, 2)}</pre>
               </details>
             )}
           </section>
@@ -653,8 +727,8 @@ function App() {
                   </small>
                 </h2>
                 <p>
-                  Add the camera original to bring back the date, camera
-                  settings and location.
+                  Add an iPhone HEIC or another camera original to restore the
+                  date, camera settings and location.
                 </p>
                 <button
                   className="donor"
@@ -666,17 +740,19 @@ function App() {
                 {donors.length > 0 && (
                   <>
                     <select
-                      aria-label="Pair original"
-                      disabled={busy || !row}
+                      aria-label={row ? "Pair original" : "Preview original"}
+                      disabled={busy}
                       value={d?.url || ""}
                       onChange={(e) =>
-                        assign(
-                          row,
-                          donors.find((p) => p.url === e.target.value),
-                        )
+                        !row
+                          ? setPreviewUrl(e.target.value)
+                          : assign(
+                              row,
+                              donors.find((p) => p.url === e.target.value),
+                            )
                       }
                     >
-                      <option value="">No original</option>
+                      {row && <option value="">No original</option>}
                       {donors.map((p) => (
                         <option
                           key={p.url}
@@ -722,8 +798,13 @@ function App() {
                             alt="Original"
                             onError={(e) => (e.currentTarget.hidden = true)}
                           />
-                          {String(d.tags.Model || "Camera details on server")}
+                          <OriginalSummary photo={d} />
                         </div>
+                        {!row && (
+                          <p>
+                            Original ready. Add your edited photo to continue.
+                          </p>
+                        )}
                         <label>
                           <input
                             type="checkbox"

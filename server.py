@@ -386,7 +386,7 @@ def capabilities():
     return dict(
         limits=limits,
         formats=list(formats),
-        donors=["HEIF", "TIFF", *formats],
+        donors=["HEIC", "HEIF", "TIFF", *formats],
         policy=1,
     )
 

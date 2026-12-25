@@ -17,7 +17,7 @@ execFileSync("python", [
   `import pillow_heif
 from PIL import Image
 pillow_heif.register_heif_opener()
-Image.new("RGB",(401,301),"blue").save("artifacts/camera.heif")
+Image.new("RGB",(4032,3024),"blue").save("artifacts/IMG_0123.HEIC")
 Image.new("RGB",(1536,1024),"red").save("artifacts/edit.png")`,
 ]);
 execFileSync("exiftool", [
@@ -29,11 +29,60 @@ execFileSync("exiftool", [
   "-GPSLatitudeRef=N",
   "-GPSLongitude=2",
   "-GPSLongitudeRef=W",
-  "artifacts/camera.heif",
+  "artifacts/IMG_0123.HEIC",
 ]);
-await photos.first().setInputFiles("artifacts/edit.png");
-await photos.last().setInputFiles("artifacts/camera.heif");
+assert.match(await photos.last().getAttribute("accept"), /image\/heic/);
+assert(
+  (
+    await (
+      await page.request.get(new URL("/api/capabilities", page.url()).href)
+    ).json()
+  ).donors.includes("HEIC"),
+);
+assert.equal(
+  execFileSync("exiftool", ["-s3", "-FileType", "artifacts/IMG_0123.HEIC"])
+    .toString()
+    .trim(),
+  "HEIC",
+);
+const uploads = [];
+page.on("request", (request) => {
+  if (request.method() === "POST") uploads.push(request.url());
+});
+const original = {
+  name: "IMG_0123.HEIC",
+  mimeType: "image/heic",
+  buffer: fs.readFileSync("artifacts/IMG_0123.HEIC"),
+};
+await photos.last().setInputFiles(original);
 await page.getByText(/Includes precise/).waitFor();
+const preview = page.getByLabel("Preview original");
+assert.equal(
+  await preview.locator("option:checked").textContent(),
+  original.name,
+);
+await page.getByText(/Original ready/).waitFor();
+assert(await page.locator(".primary").isDisabled());
+await page
+  .locator("summary")
+  .filter({ hasText: "Metadata comparison" })
+  .click();
+const originalColumn = page.locator("tbody td:nth-child(2)");
+await originalColumn.filter({ hasText: "Fixture" }).waitFor();
+assert(
+  (await originalColumn.allTextContents()).includes("2021:09:01 12:00:00"),
+);
+await photos.first().setInputFiles("artifacts/edit.png");
+await page.getByLabel("Pair original").waitFor();
+assert.equal(
+  await page
+    .getByLabel("Pair original")
+    .locator("option:checked")
+    .textContent(),
+  original.name,
+);
+assert((await originalColumn.allTextContents()).includes("Prime"));
+assert.deepEqual(uploads, []);
 await page.screenshot({ path: "artifacts/pair.png", fullPage: true });
 const download = page.waitForEvent("download", { timeout: 90000 });
 await page.locator(".primary").click();
@@ -59,10 +108,15 @@ assert.deepEqual(
   ["Fixture", 4608, 3072, -2, "Prime"],
 );
 await page.getByText("Remove originals").click();
+assert(!(await originalColumn.allTextContents()).includes("Fixture"));
 await page.locator(".primary").click();
 await page
   .getByText("Ready to save", { exact: false })
   .first()
   .waitFor({ timeout: 90000 });
 assert.equal(await page.getByText("Remove originals").count(), 0);
+await photos.last().setInputFiles(original);
+await page.getByText(/Includes precise/).waitFor();
+assert(await page.locator(".primary").isEnabled());
+assert.equal(await page.locator(".over").count(), 0);
 await browser.close();
