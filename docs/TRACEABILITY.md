@@ -22,6 +22,7 @@
 | F01, R01–04 | `worker.ts` decodes the output and closes the bitmap. `processing.ts` compares dimensions and falls back to the browser image decoder. `resilience.mjs` rejects a mismatched width, then exercises that fallback. `benchmark.mjs` measures elapsed time, timer gaps and frame gaps separately. |
 | U01, B01 | `progress.mjs` checks the busy indicator before the first byte, a measured half download, tab navigation protection during work, focus recovery, cancellation and a retry with no duplicate export. |
 | F01, U01, R01–04 | `render.ts` allocates native WebGL targets. `resilience.mjs` checks the null pixel argument on the fallback path and on retry. `browser.mjs` compares decoded RGBA with the original on nine fixtures and checks the seven worker messages plus visible in-step progress on a 14.2 MP render in Chromium. |
+| U01, R01–04 | `index.html` displays the workspace launch status before JavaScript arrives. `tests/pages.mjs` interrupts the main script, follows the reload link, checks the recovered workspace and verifies the separate JavaScript-disabled guide links. |
 
 ## 2.0.1 export performance
 

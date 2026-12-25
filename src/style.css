@@ -577,6 +577,40 @@ aside,
 main {
   padding-bottom: 16px;
 }
+.launch {
+  font-family: system-ui, sans-serif;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 16px;
+  text-align: center;
+  min-height: 90svh;
+}
+.launch strong {
+  font-size: var(--heading);
+}
+.launch p {
+  text-wrap: balance;
+  animation: recovery 0s 2s backwards;
+}
+@keyframes recovery {
+  from {
+    visibility: hidden;
+  }
+}
+@media (scripting: none) {
+  .launch {
+    display: none;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]):has(.launch) {
+    color-scheme: dark;
+    --bg: #0d0b14;
+    --text: #f1eff7;
+    --marked: #bc92ff;
+  }
+}
 @media (hover: hover) {
   button:not(:disabled):hover,
   summary:hover,

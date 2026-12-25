@@ -190,15 +190,35 @@ try {
       (path) => path.endsWith(".wasm") || path.includes("reframe-social.png"),
     ),
   );
+  const interrupted = await browser.newPage({
+    viewport: { width: 320, height: 568 },
+    colorScheme: "dark",
+  });
+  await interrupted.route("**/assets/index-*.js", (route) => route.abort());
+  await interrupted.goto(base.href);
+  await interrupted
+    .getByRole("status")
+    .filter({ hasText: "Opening Reframe…" })
+    .waitFor({ timeout: 5000 });
+  await interrupted.unrouteAll();
+  await interrupted.getByRole("link", { name: "Reload Reframe" }).click();
+  await interrupted
+    .getByRole("button", { name: "Choose photos" })
+    .first()
+    .waitFor();
+  assert.equal(await interrupted.locator(".launch").count(), 0);
+  await interrupted.close();
   const plain = await browser.newPage({ javaScriptEnabled: false });
   for (const path of Object.keys(pages)) {
     await plain.goto(new URL(path, base).href);
     assert.ok(await plain.locator("h1").isVisible());
-    if (path === "/")
+    if (path === "/") {
+      assert.ok(!(await plain.locator(".launch").isVisible()));
       assert.match(
         await plain.locator("body").innerText(),
         /Enable JavaScript/,
       );
+    }
     if (path === "/faq/")
       assert.ok(await plain.locator("details[open] p").first().isVisible());
   }
