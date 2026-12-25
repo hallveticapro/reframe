@@ -33,6 +33,8 @@ const bases = (process.env.BASE || "http://localhost:8080").split(",");
 const workloads = (process.env.CASES || "3x,paired,1x").split(",");
 const results = new Map();
 const repeats = Number(process.env.REPEATS || 3);
+const waitForTools = Number(process.env.TOOL_DELAY_MS || 0);
+assert(Number.isSafeInteger(waitForTools) && waitForTools >= 0);
 for (let i = 0; i < repeats; i++) {
   for (const workload of workloads) {
     const scale = workload === "1x" ? 1 : 3;
@@ -46,6 +48,11 @@ for (let i = 0; i < repeats; i++) {
         });
         const errors = [];
         page.on("pageerror", (e) => errors.push(e.message));
+        if (waitForTools)
+          await page.route("**/*.wasm", async (route) => {
+            await new Promise((resolve) => setTimeout(resolve, waitForTools));
+            await route.continue();
+          });
         await page.addInitScript((scale) => {
           localStorage.setItem("reframe", JSON.stringify({ scale }));
           const monitor = (window.monitor = {
@@ -180,6 +187,7 @@ for (let i = 0; i < repeats; i++) {
             i,
             base,
             workload,
+            waitForTools,
             ...launch,
             ...timing,
             hash,

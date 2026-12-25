@@ -44,7 +44,9 @@ try {
       } else send.call(this, message, ...args);
     };
     const load = window.fetch;
+    window.requestsForTools = 0;
     window.fetch = async (...args) => {
+      if (String(args[0]).endsWith(".wasm")) window.requestsForTools++;
       const response = await load(...args);
       if (!response.url.endsWith(".wasm") || !window.holdEngine)
         return response;
@@ -52,6 +54,7 @@ try {
       return new Response(
         new ReadableStream({
           start(stream) {
+            window.toolStreamStarted = true;
             const cut = Math.floor(bytes.length / 2);
             const timer = setTimeout(
               () => stream.enqueue(bytes.slice(0, cut)),
@@ -60,6 +63,7 @@ try {
             args[1].signal.addEventListener(
               "abort",
               () => {
+                window.toolStreamAborted = true;
                 clearTimeout(timer);
                 stream.error(args[1].signal.reason);
               },
@@ -262,11 +266,45 @@ try {
       "lagoon_optimized.png",
     ]);
     assert.equal(await page.evaluate(() => window.renders), 3);
+    assert.equal(await page.evaluate(() => window.requestsForTools), 0);
     assert.equal(downloads.length, 2);
     assert.equal(await bar.count(), 0);
     assert.equal(await page.title(), title);
     console.log(
       "Active batch row, keyboard cancellation, ignored late render, completed-file retention and retry-only ZIP passed",
+    );
+    await page.reload();
+    await sources.setInputFiles(original);
+    await edits.setInputFiles(edit);
+    await action.waitFor();
+    assert.equal(await page.evaluate(() => window.requestsForTools), 0);
+    await page.evaluate(() => {
+      window.pauseAt = 1;
+      window.holdEngine = true;
+    });
+    await action.click();
+    await page.waitForFunction(
+      () => window.resumeRender && window.toolStreamStarted,
+    );
+    assert.match(await bar.getAttribute("aria-valuetext"), /Rendering photo/);
+    await cancel.click();
+    await page.waitForFunction(() => window.toolStreamAborted);
+    await page.getByText("Cancelled", { exact: true }).first().waitFor();
+    assert.equal(downloads.length, 2);
+    await page.evaluate(() => {
+      window.holdEngine = false;
+      window.resumeRender();
+    });
+    const retried = await download(action);
+    assert.equal(await page.evaluate(() => window.requestsForTools), 2);
+    assert.equal(downloads.length, 3);
+    assert.equal(
+      JSON.parse(execFileSync("exiftool", ["-j", "-"], { input: retried }))[0]
+        .Model,
+      "Camera 01",
+    );
+    console.log(
+      "Parallel tool loading, joint cancellation, late response isolation and paired retry passed",
     );
   }
   assert.deepEqual(errors, []);

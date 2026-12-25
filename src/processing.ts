@@ -1,7 +1,7 @@
 import { Zip, ZipPassThrough } from "fflate";
 import type { Activity, Progress, Step } from "./jobs";
 import { hasSourceDetails } from "./provenance";
-import { localMetadata } from "./localMetadata";
+import { localMetadata, prepareMetadata } from "./localMetadata";
 import { analyze, decode, render } from "./engine";
 import {
   MiB,
@@ -112,28 +112,37 @@ export async function finish(
     throw Error(
       "Pair this edit with its camera original to restore capture data.",
     );
+  if (source?.problem) throw Error(source.problem);
   const factor = renderPhoto ? prefs.scale : 1;
   const w = Math.round(row.w! * factor),
     h = Math.round(row.h! * factor);
   let blob: Blob = base ?? row.file;
-  if (renderPhoto && !base) {
-    lastRender = new WeakMap();
-    progress({ stage: "render" });
-    blob = await render(
-      row.file,
-      factor,
-      prefs.format,
-      prefs.quality,
-      signal,
-      progress,
-    );
+  let scan: Scan;
+  const tools =
+    rewrite && renderPhoto && !base ? prepareMetadata(signal) : undefined;
+  try {
+    if (renderPhoto && !base) {
+      lastRender = new WeakMap();
+      progress({ stage: "render" });
+      blob = await render(
+        row.file,
+        factor,
+        prefs.format,
+        prefs.quality,
+        signal,
+        progress,
+      );
+    }
+    if (renderPhoto && !checked)
+      progress({ stage: rewrite ? "check" : "verify" });
+    const { tags, format, containers, hint, profile, highDepth, alpha } = row;
+    scan = renderPhoto
+      ? checked || (await verify(blob, w, h, signal, !rewrite))
+      : { w, h, tags, format, containers, hint, profile, highDepth, alpha };
+  } catch (error) {
+    tools?.stop();
+    throw error;
   }
-  if (renderPhoto && !checked)
-    progress({ stage: rewrite ? "check" : "verify" });
-  const { tags, format, containers, hint, profile, highDepth, alpha } = row;
-  let scan: Scan = renderPhoto
-    ? checked || (await verify(blob, w, h, signal, !rewrite))
-    : { w, h, tags, format, containers, hint, profile, highDepth, alpha };
   if (renderPhoto && !base) {
     const budget = matchMedia("(pointer: coarse)").matches ? 16 : 48;
     const { scale, format, quality } = prefs;
@@ -150,7 +159,6 @@ export async function finish(
   let report: Report | undefined;
   if (rewrite) {
     if (renderPhoto && !edit) keep(new File([blob], name, { type }));
-    if (source?.problem) throw Error(source.problem);
     const reply = await localMetadata(
       {
         target: blob,
@@ -160,6 +168,7 @@ export async function finish(
       },
       signal,
       progress,
+      tools,
     );
     report = reply.report;
     if (!report && (source || clean))
