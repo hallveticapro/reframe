@@ -30,9 +30,9 @@ Impeccable’s initial heuristic review and independent Claude Opus 5.6 and Gemi
 
 The dark palette uses KPOP/FWD ink, surface and violet values. The light palette uses a neutral workspace and green accents. All artwork, icons and fonts are served by this installation. The built-in landscape and screenshots are synthetic. No camera roll images were used.
 
-## Rendered evidence · 2.1.0
+## Rendered evidence · 2.1.2
 
-These synthetic examples were captured in Chromium against the production build and its security headers. The earlier [desktop entry](evidence/previous-start.png) and [mobile progress](evidence/previous-progress.png) captures use the 2.0.1 build in the same browser.
+The 375 px phone view and the 1280 px batch view were captured in Chromium on [the public site](https://reframe.ahall.dev/). The 390 px and 1366 px examples used the same release from the verified ZIP with the production security headers. The earlier [desktop entry](evidence/previous-start.png) and [mobile progress](evidence/previous-progress.png) captures use the 2.0.1 build in the same browser.
 
 [Desktop start](evidence/dark-1366.png) · [Paired workspace](evidence/dark-paired.png) · [Rendering](evidence/rendering.png) · [Rendered comparison](evidence/comparison.png) · [Phone start](evidence/dark-375.png) · [Original first](evidence/original-first.png) · [Mobile progress](evidence/progress.png) · [1× result](evidence/one-times.png) · [Transfer details](evidence/transfer.png) · [Light batch](evidence/light-batch.png)
 

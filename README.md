@@ -166,7 +166,7 @@ The [engineering report](docs/ENGINEERING_REPORT.md) describes the fixtures, bro
 
 Cloudflare Pages serves the contents of `dist/`. The workflow checks dependencies, types, tests, evidence and the production build. Trusted pushes archive a static bundle. The maintainer verifies a specific commit, deploys that bundle to Pages and compares the live responses with the local build.
 
-See [Release and recovery](docs/DEPLOYMENT.md) for the current revision, rollback point and verification commands. For your own deployment, change the canonical URLs, sitemap and project links. Keep the security headers and serve WebAssembly as `application/wasm`.
+The [latest release](https://github.com/hallveticapro/reframe/releases/latest) includes the verified Pages ZIP and a SHA-256 checksum. See [Release and recovery](docs/DEPLOYMENT.md) for the current revision, rollback point and verification commands. For your own deployment, change the canonical URLs, sitemap and project links. Keep the security headers and serve WebAssembly as `application/wasm`.
 
 ## Troubleshooting
 

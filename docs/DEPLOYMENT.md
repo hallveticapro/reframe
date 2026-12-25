@@ -19,6 +19,21 @@ A resize uses a Web Worker on the visitor's device. The hosted site never invoke
 
 ## Verified releases
 
+### 2.1.2 · December 25, 2026
+
+- [Source](https://github.com/hallveticapro/reframe/tree/v2.1.2) at `6051e0a86971506f7aa4476468960a024f0a1abd`. The [main build](https://github.com/hallveticapro/reframe/actions/runs/51852275138) and [tag build](https://github.com/hallveticapro/reframe/actions/runs/51852309507) passed. Their 34 files, including `_headers`, matched the local bundle byte for byte.
+- [Pages deployment](https://1bb3dbb5.reframe-ew7.pages.dev/) `1bb3dbb5-b8f0-4d04-9186-d1c6eb408dd2`. No Pages Functions or storage bindings.
+- Public file manifest SHA-256 `819bccd98ed230a4abef90a465a8c88b1bedd7eb279a303cc3b4c83d0b073b62`. Both the production domain and deployment hostname matched all 33 responses. Checks included the TLS connection, HTTP redirect, cache policy, security headers, WebAssembly type and 404 response.
+- The custom domain passed 18 Chromium and 15 WebKit browser suites. [PR #2](https://github.com/hallveticapro/reframe/pull/2) added the About dialog, social links and Donate. The 2.1.1 tag included the flash fix and passed both builds. It was superseded before Pages publication. Additional checks used 24 MP and 48 MP HEIC originals to exercise XMP-only flash data and both location settings in Chromium, WebKit and Firefox. See the [engineering report](ENGINEERING_REPORT.md) for the scope.
+- The immediate rollback target is 2.1.0, deployment `80e98547-9d44-47bb-8131-6eecdc5bef3d`. That build predates the XMP flash fix.
+
+### 2.1.0 · December 25, 2026
+
+- [Source](https://github.com/hallveticapro/reframe/tree/v2.1.0) at `f6416e58c84c03655f0f44e9a39e3bad34a2e06f`. The [main build](https://github.com/hallveticapro/reframe/actions/runs/51845058805) and [tag build](https://github.com/hallveticapro/reframe/actions/runs/51846636911) passed. Their 34 files, including `_headers`, matched the local bundle byte for byte.
+- [Pages deployment](https://80e98547.reframe-ew7.pages.dev/) `80e98547-9d44-47bb-8131-6eecdc5bef3d`. No Pages Functions or storage bindings.
+- Public file manifest SHA-256 `3440315fb242a2b3eca1a694930793bdc9e45dd242d21aa11900b2be2d3165bc`. Both the production domain and deployment hostname matched all 33 responses. Checks included the TLS connection, HTTP redirect, cache policy, security headers, WebAssembly type and 404 response.
+- The custom domain passed 18 Chromium and 15 WebKit browser suites. The application added live progress, the new workspace and public information pages. The repository became public with this version. The preceding rollback target was 2.0.1.
+
 ### 2.0.1 · December 25, 2026
 
 - [Source](https://github.com/hallveticapro/reframe/tree/v2.0.1) at `ed949c7d1c355a5fa09ab91fc17dcd4f821aa93d`. [Build checks](https://github.com/hallveticapro/reframe/actions/runs/51806812530) passed.
@@ -79,6 +94,21 @@ WEBKIT=1 node --test --test-concurrency=1 tests/pages.mjs tests/keep-size.mjs te
 The verifier requires a valid TLS connection and an HTTP redirect. It checks every public file against local bytes, including directory indexes and a real 404 response. It checks CSP, content sniffing protection, WebAssembly MIME type and immutable caching of fingerprinted assets. It hashes the sorted, newline-terminated list of file SHA-256 values and relative paths separated by two spaces. The `_headers` control file is checked via its effects and separately in the archive comparison.
 
 Open the site without signing in. Inspect the browser console and requests during sample, paired and batch operations. No photo bytes or filenames should leave the browser. A stale HTML response immediately after promotion can indicate propagation. Compare the deployment-specific hostname and the custom domain before deciding to roll back.
+
+## Recover a verified archive
+
+The [2.1.2 release](https://github.com/hallveticapro/reframe/releases/tag/v2.1.2) includes the same 34-file Pages build as the successful CI jobs. The ZIP SHA-256 is `259aa6560e30fbaf2b7109077d8e55595347ec934a4ee75bce063247608d4372`. That digest covers the archive, including `_headers`. The public file manifest above covers HTTP response bodies.
+
+Use an empty directory. Download the ZIP and checksum from the same release, then check the checksum against this record before extracting.
+
+```sh
+gh release download v2.1.2 --repo hallveticapro/reframe --pattern 'reframe-2.1.2-pages.zip*'
+echo '259aa6560e30fbaf2b7109077d8e55595347ec934a4ee75bce063247608d4372  reframe-2.1.2-pages.zip' | sha256sum -c -
+sha256sum -c reframe-2.1.2-pages.zip.sha256
+unzip -q reframe-2.1.2-pages.zip -d verified
+```
+
+From a checkout of the matching tag, set `DIST` to the absolute path of the extracted directory when running `node scripts/verify-deployment.mjs`. For a new deployment use the same account, revision, verification and authorization checks as a local build. Publish only the contents of the verified directory.
 
 ## Roll back
 
