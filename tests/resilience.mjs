@@ -7,6 +7,9 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage();
 page.setDefaultTimeout(15000);
+await page.addInitScript(() => {
+  Object.defineProperty(window, "OffscreenCanvas", { value: undefined });
+});
 const errorMessages = [];
 page.on("pageerror", (e) => errorMessages.push(e.message));
 const base = process.env.BASE || "http://localhost:8080";
@@ -37,10 +40,13 @@ await page.evaluate(() => {
     else encode.call(this, done, ...args);
   };
 });
+await page.waitForLoadState("networkidle");
+await page.context().setOffline(true);
 await files.setInputFiles(await file("one.png"));
 await action.click();
 await page.getByRole("button", { name: "Cancel", exact: true }).click();
 await page.getByText("Cancelled", { exact: true }).first().waitFor();
+await page.context().setOffline(false);
 await page.reload();
 await page.evaluate(() => {
   const get = HTMLCanvasElement.prototype.getContext;

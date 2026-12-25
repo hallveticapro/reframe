@@ -5,6 +5,8 @@ import fields from "./fields.json";
 import { inspect, samePayload } from "./parse";
 import type { Tags } from "./model";
 import type { MetadataJob, Output } from "./localMetadata";
+import type { Step } from "./jobs";
+const stage = (stage: Step) => postMessage({ progress: { stage } });
 async function processFile({
   engine,
   original,
@@ -64,8 +66,9 @@ async function processFile({
     );
   }
   if (!target) {
-    const raw = await read("/original", "-n", "-u"),
-      display = await read("/original", "-u");
+    const raw = await read("/original", "-n", "-u");
+    stage("report");
+    const display = await read("/original", "-u");
     const binaryBytes = Object.fromEntries(
       Object.entries(raw).flatMap(([key, v]) => {
         const m = typeof v === "string" && /^\(Binary data (\d+) bytes/.exec(v);
@@ -112,13 +115,16 @@ async function processFile({
     throw Error("Possible signed content or disclosure. Keep the file intact.");
   const tags = original ? await read("/original", "-n") : {};
   const { args, report } = transfer(tags, policy, facts.format);
+  if (facts.format === "png") args.unshift("-fast1");
   if (!policy.clean)
     args.push(
       "-ExifIFD:ExifImageWidth=" + facts.w,
       "-ExifIFD:ExifImageHeight=" + facts.h,
     );
+  stage(policy.clean ? "clean" : "copy");
   binary = [];
   await run(["-n", ...args, "-o", "-", path]);
+  stage("verify");
   const result = new Blob(binary);
   binary = undefined;
   if (!result.size) throw Error("Could not save the metadata changes.");
@@ -145,7 +151,7 @@ async function processFile({
 }
 onmessage = async ({ data }) => {
   try {
-    postMessage(await processFile(data));
+    postMessage({ result: await processFile(data) });
   } catch (error) {
     postMessage({
       error:

@@ -1,6 +1,7 @@
 import wasm from "@6over3/zeroperl-ts/zeroperl.wasm?url";
 import type { Policy } from "./capture";
 import type { Report } from "./model";
+import { runWorker, type Progress } from "./jobs";
 
 type Operation =
   | { original: Blob; target?: never; policy?: never }
@@ -12,11 +13,14 @@ let engine: Blob | undefined;
 export async function localMetadata(
   job: Operation,
   signal: AbortSignal,
-  stage?: (title: string) => void,
+  progress: Progress,
 ) {
   signal.throwIfAborted();
   if (!engine) {
-    stage?.("Loading metadata engine");
+    const size = Number(import.meta.env.METADATA_ENGINE_BYTES);
+    const loading = (done: number) =>
+      progress({ stage: "read", bytes: { done, size } });
+    loading(0);
     const controller = new AbortController();
     const abort = () => controller.abort();
     signal.addEventListener("abort", abort, { once: true });
@@ -27,9 +31,35 @@ export async function localMetadata(
         credentials: "omit",
         redirect: "error",
       });
-      if (!response.ok) throw Error();
-      const file = await response.blob();
-      if (file.type !== "application/wasm" || file.size === 0) throw Error();
+      if (
+        !response.ok ||
+        response.headers.get("Content-Type")?.split(";")[0] !==
+          "application/wasm"
+      )
+        throw Error();
+      let file: Blob;
+      if (response.body && typeof TransformStream === "function") {
+        let done = 0,
+          last = performance.now();
+        const stream = response.body.pipeThrough(
+          new TransformStream({
+            transform(chunk: Uint8Array, output) {
+              done += chunk.byteLength;
+              if (done > size) throw Error();
+              const now = performance.now();
+              if (now - last >= 100) {
+                loading(done);
+                last = now;
+              }
+              output.enqueue(chunk);
+            },
+          }),
+        );
+        file = await new Response(stream, {
+          headers: { "Content-Type": "application/wasm" },
+        }).blob();
+      } else file = await response.blob();
+      if (file.size !== size) throw Error();
       engine = file;
     } catch {
       signal.throwIfAborted();
@@ -42,38 +72,14 @@ export async function localMetadata(
     }
   }
   signal.throwIfAborted();
-  stage?.(job.policy?.clean ? "Cleaning" : "Restoring");
+  progress({ stage: "read" });
   const data: MetadataJob = { ...job, engine };
-  return new Promise<Output>((resolve, reject) => {
-    const worker = new Worker(new URL("./metadataWorker.ts", import.meta.url), {
-      type: "module",
-    });
-    const timer = setTimeout(
-      () => fail(Error("Metadata processing timed out. Try a smaller photo.")),
-      120000,
-    );
-    function cleanup() {
-      clearTimeout(timer);
-      signal.removeEventListener("abort", abort);
-      worker.terminate();
-    }
-    function fail(error: unknown) {
-      cleanup();
-      reject(error);
-    }
-    function abort() {
-      fail(signal.reason);
-    }
-    signal.addEventListener("abort", abort, { once: true });
-    worker.onerror = () =>
-      fail(
-        Error("Could not start the metadata engine. Reload Reframe and retry."),
-      );
-    worker.onmessage = ({ data }) => {
-      if (data.error) return fail(Error(data.error));
-      cleanup();
-      resolve(data);
-    };
-    worker.postMessage(data);
+  const worker = new Worker(new URL("./metadataWorker.ts", import.meta.url), {
+    type: "module",
   });
+  try {
+    return await runWorker<Output>(worker, data, signal, 120000, progress);
+  } finally {
+    worker.terminate();
+  }
 }

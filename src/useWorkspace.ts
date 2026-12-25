@@ -23,7 +23,7 @@ import { safeScale } from "./engine";
 import { readPhoto } from "./photos";
 import { archive, describeError, finish, save, snapshot } from "./processing";
 
-type Job = { stage: string; number: number; total: number; id?: number };
+import type { Job } from "./jobs";
 type Recovery = {
   gallery: Gallery;
   prefs: Preferences;
@@ -363,6 +363,7 @@ export function useWorkspace() {
     if (controller.current || !canRun || mode === "Inspect") return;
     const control = (controller.current = new AbortController());
     const { signal } = control;
+    const started = performance.now();
     const names = new Set(
       finished.map((f) => f.name.normalize().toLowerCase()),
     );
@@ -370,17 +371,14 @@ export function useWorkspace() {
     try {
       for (const [i, r] of pending.entries()) {
         if (signal.aborted) break;
-        const update = (change: Partial<Row>) => {
-          if (change.stage)
-            setJob({
-              stage: change.stage,
-              id: r.id,
-              number: i + 1,
-              total: pending.length,
-            });
-          patch(r.id, change);
+        const current = {
+          id: r.id,
+          file: r.file.name,
+          number: i + 1,
+          total: pending.length,
+          started,
         };
-        update({ error: undefined, stage: "Inspecting" });
+        if (r.error) patch(r.id, { error: undefined });
         try {
           const result = await finish(
             r,
@@ -388,16 +386,16 @@ export function useWorkspace() {
             { mode, prefs, policy },
             names,
             signal,
-            update,
+            (activity) => setJob({ ...current, ...activity }),
+            (local) => patch(r.id, { local }),
           );
           signal.throwIfAborted();
           names.add(result.file.name.normalize().toLowerCase());
-          update({ stage: undefined, result, local: undefined });
+          patch(r.id, { result, local: undefined });
           if (!batch && result.report?.status !== "partial")
             savePhoto(result.file);
         } catch (err) {
-          update({
-            stage: undefined,
+          patch(r.id, {
             error: signal.aborted ? "Cancelled" : describeError(err),
           });
         }
@@ -412,17 +410,34 @@ export function useWorkspace() {
   async function download(kind: "zip" | "snapshot", source?: Photo) {
     if (controller.current) return;
     const control = (controller.current = new AbortController());
+    const started = performance.now();
     dismiss();
     try {
       if (kind === "zip") {
-        await archive(finished, control.signal, (i) =>
-          setJob({ stage: "Creating ZIP", number: i, total: finished.length }),
+        await archive(finished, control.signal, (i, done, size) =>
+          setJob({
+            stage: "zip",
+            plan: ["zip"],
+            started,
+            file: finished[i - 1].name,
+            number: i,
+            total: finished.length,
+            bytes: { done, size },
+          }),
         );
         finished.forEach((file) => saved.current.add(file));
       }
       if (source) {
-        setJob({ stage: "Inspecting metadata", number: 1, total: 1 });
-        await snapshot(source, control.signal);
+        await snapshot(source, control.signal, (activity) =>
+          setJob({
+            ...activity,
+            plan: ["read", "report"],
+            started,
+            file: source.file.name,
+            number: 1,
+            total: 1,
+          }),
+        );
       }
     } catch (err) {
       setMessage(control.signal.aborted ? "Cancelled" : describeError(err));

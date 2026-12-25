@@ -2,6 +2,14 @@
 
 [PRD.md](../PRD.md) is unchanged. This matrix uses its sections and acceptance IDs. The owner’s subsequent request makes **1× in Finish** a metadata-only operation. The supplied brief also requires preservation of disclosures and signed content. Those instructions take precedence over the earlier shader-at-1× and destructive cleanup behaviors. See [reference findings](REFERENCE_IMPLEMENTATIONS.md), [architecture](../ARCHITECTURE.md) and the [verified rollout and remaining checks](DEPLOYMENT.md).
 
+## Current workspace
+
+| Scope | Implementation and evidence |
+|---|---|
+| U01, B01, R01–04 | `jobs.ts`, `Progress.tsx` and the workers report completed steps, byte counts when known, current batch item and elapsed time. `tests/progress.mjs` holds a real engine download at half its decoded length, cancels it and retries a 1× copy in Chromium and WebKit. It also interrupts the second render in Chromium and checks the final ZIP. |
+| F01, U01 | `render.ts` uses the same seven shaders on a worker canvas where supported and on the page canvas otherwise. `tests/browser.mjs` compares decoded channels to the reference. `tests/resilience.mjs` exercises offline selection, cancellation and graphics failures on the fallback. |
+| C01–05, M01–03 | `parse.ts` requires nonempty, matching payloads and validates each PNG chunk checksum. The PNG writer skips the duplicate Perl checksum pass. `tests/core.mjs` mutates pixels, profiles and chunk order. `tests/keep-size.mjs` verifies color profiles in JPEG, PNG and WebP, including translucent inputs. |
+
 ## 2.0.1 export performance
 
 The worker collects binary ExifTool output in chunks. The keep-size and transfer suites verify image data, color profiles, orientation, timestamps, GPS and cleanup across the new output path.

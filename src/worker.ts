@@ -2,6 +2,7 @@ import { parse, sidecar, thumbnail } from "exifr";
 import { inspect } from "./parse";
 import { heif, webpMetadata } from "./containers";
 import type { Scan, Tags } from "./model";
+import { draw, type RenderRequest } from "./render";
 
 const options = { xmp: true, iptc: true, reviveValues: false };
 async function readTags(data: Uint8Array, format: string): Promise<Tags> {
@@ -82,9 +83,40 @@ async function scan(
   return result;
 }
 
+async function offscreen(job: RenderRequest) {
+  if (
+    typeof OffscreenCanvas !== "function" ||
+    typeof createImageBitmap !== "function"
+  )
+    return null;
+  const canvas = new OffscreenCanvas(1, 1);
+  if (!canvas.convertToBlob) return null;
+  const gl = canvas.getContext("webgl");
+  if (!gl) return null;
+  const image = await createImageBitmap(job.file, {
+    premultiplyAlpha: "none",
+    imageOrientation: "from-image",
+  }).catch(() => null);
+  if (!image) {
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return null;
+  }
+  try {
+    return await draw(gl, image, job, () =>
+      postMessage({ progress: { stage: "encode" } }),
+    );
+  } finally {
+    image.close();
+  }
+}
+
 onmessage = async ({ data }) => {
   try {
-    postMessage(await scan(data.file, data.original, data.metadata));
+    const result =
+      "scale" in data
+        ? await offscreen(data)
+        : await scan(data.file, data.original, data.metadata);
+    postMessage({ result });
   } catch (err) {
     postMessage({
       error:

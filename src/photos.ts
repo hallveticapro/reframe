@@ -11,16 +11,15 @@ export async function readPhoto(
   if (original && ["heic", "heif", "tiff"].includes(data.format!)) {
     if (data.thumbnail) {
       try {
-        data.fingerprint = await fingerprint(await decode(data.thumbnail));
+        data.fingerprint = fingerprint(await decode(data.thumbnail, signal));
       } catch {
+        signal.throwIfAborted();
         data.thumbnail = undefined;
       }
     }
     return data;
   }
-  signal.throwIfAborted();
-  const img = await decode(photo.file);
-  signal.throwIfAborted();
+  const img = await decode(photo.file, signal);
   if (!img.width || !img.height || img.width * img.height !== data.w! * data.h!)
     throw Error("This photo’s dimensions could not be verified.");
   const ratio = Math.min(1, 240 / Math.max(img.width, img.height));
@@ -38,6 +37,6 @@ export async function readPhoto(
     ...data,
     w: img.width,
     h: img.height,
-    fingerprint: await fingerprint(img).catch(() => undefined),
+    fingerprint: fingerprint(img),
   };
 }

@@ -374,19 +374,84 @@ button.original-drop:not(:disabled):hover {
   min-height: 52px;
   flex: none;
 }
+
 .job {
   font-size: var(--sm);
   line-height: 1.4;
+  gap: 14px;
+  min-height: 70px;
 }
-.job > span {
+.job-info {
+  min-width: 0;
+  flex: 1;
+}
+.job-title,
+.job-details {
   display: flex;
-  gap: 8px;
-  align-items: center;
-  font-weight: 590;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
 }
-.job .primary {
-  width: auto;
-  font-size: var(--sm);
+.job-title {
+  font-size: var(--body);
+}
+.job time,
+.job-details {
+  font-size: var(--xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.job time {
+  font-weight: 560;
+}
+.job small {
+  margin-top: 3px;
+}
+.job button {
+  padding-inline: 11px;
+  min-height: 48px;
+}
+.progress-track {
+  display: flex;
+  gap: 4px;
+  height: 7px;
+  margin: 9px 0 7px;
+}
+.progress-track > span {
+  position: relative;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+  flex: 1;
+}
+.progress-track i,
+.progress-track [data-state="done"] {
+  display: block;
+  height: 100%;
+  background: var(--marked);
+}
+.progress-track [data-state="active"] {
+  background: var(--selected-edge);
+}
+.progress-track [data-state="active"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--marked);
+  animation: processing 1.6s ease-in-out infinite;
+}
+@keyframes processing {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-track [data-state="active"]::after {
+    display: none;
+  }
 }
 .toast {
   position: fixed;

@@ -104,7 +104,6 @@ export type Result = Scan & {
 export type Row = Photo & {
   originalId?: number;
   manual?: boolean;
-  stage?: string;
   error?: string;
   local?: File;
   result?: Result;
@@ -170,7 +169,6 @@ export function invalidate(r: Row, retainRender = false): Row {
   return {
     ...r,
     error: undefined,
-    stage: undefined,
     result: undefined,
     local: retainRender ? r.local : undefined,
   };
@@ -307,7 +305,7 @@ export function status(row: Row) {
     return row.result.report?.status === "partial"
       ? "Review metadata"
       : "Ready to save";
-  return row.stage || "Ready";
+  return "Ready";
 }
 export function maxScale(
   w: number,

@@ -12,7 +12,6 @@ import {
   LoaderCircle,
   RefreshCw,
   Share,
-  StopCircle,
 } from "lucide-react";
 import {
   bytes,
@@ -28,6 +27,8 @@ import {
   protectedContent,
 } from "./model";
 import { Dialog, Thumbnail } from "./ui";
+import { Progress } from "./Progress";
+import { steps } from "./jobs";
 import { save } from "./processing";
 import type { Workspace } from "./useWorkspace";
 
@@ -110,11 +111,6 @@ export function Actions({
   const failures = s.rows.filter((r) => r.error || r.problem).length;
   const blocked = s.rows.length - pending.length - finished.length;
   const canShare = file && navigator.canShare?.({ files: [file] });
-  const progress =
-    job &&
-    (job.total > 1
-      ? job.stage + " · " + job.number + " of " + job.total
-      : job.stage);
   const retry = pending.some((r) => r.error);
   const keep = mode === "Finish" && !usesRenderer(mode, s.prefs.scale);
   const unchanged = keep ? pending.filter((r) => !r.originalId).length : 0;
@@ -142,16 +138,7 @@ export function Actions({
   const action = (
     <div className="action">
       {job ? (
-        <div className="job">
-          <span role="status">
-            <LoaderCircle className="spin" />
-            {progress}
-          </span>
-          <button onClick={s.cancel} className="primary secondary">
-            <StopCircle />
-            Cancel
-          </button>
-        </div>
+        <Progress job={job} cancel={s.cancel} />
       ) : mode === "Inspect" ? (
         <>
           <button
@@ -395,7 +382,9 @@ export function BatchReview({
                     ? s.saveRequested(r.result.file)
                       ? "Save requested"
                       : "Not saved yet"
-                    : status(r)}
+                    : s.job?.id === r.id
+                      ? steps[s.job.stage]
+                      : status(r)}
                 </small>
               </span>
               {r.error ||

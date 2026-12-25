@@ -29,6 +29,7 @@ import { camera, captureTime } from "./details";
 import { DropArea } from "./DropArea";
 import { IconButton, Popover, Thumbnail } from "./ui";
 import { Viewer } from "./Viewer";
+import { steps, type Job } from "./jobs";
 
 type StageProps = {
   row?: Row;
@@ -36,6 +37,7 @@ type StageProps = {
   original?: Photo;
   mode: Mode;
   busy: boolean;
+  job?: Job;
   sampleBusy: boolean;
   choose: (replace?: number) => void;
   add: (files: FileList) => void;
@@ -162,6 +164,7 @@ function Filmstrip({
   select,
   choose,
   busy,
+  job,
   review,
 }: StageProps) {
   const list = useRef<HTMLDivElement>(null);
@@ -209,37 +212,48 @@ function Filmstrip({
         aria-label="Photos in batch"
         role="group"
       >
-        {rows.map((r, i) => (
-          <button
-            key={r.id}
-            className="item"
-            aria-current={r.id === row?.id}
-            onClick={() => select(r.id)}
-            title={r.file.name}
-            aria-label={[
-              i + 1,
-              r.file.name,
-              status(r),
-              r.originalId ? "Paired" : "",
-            ].join(" ")}
-          >
-            <Thumbnail photo={r} />
-            <span className="sr-only">{status(r)}</span>
-            {r.error || r.problem ? (
-              <span className="flag error">
-                <CircleAlert />
-              </span>
-            ) : r.result ? (
-              <span className="flag success">
-                <Check />
-              </span>
-            ) : r.originalId && mode !== "Upscale" && mode !== "Clean" ? (
-              <span className="flag">
-                <Link />
-              </span>
-            ) : null}
-          </button>
-        ))}
+        {rows.map((r, i) => {
+          const active = job?.id === r.id;
+          const label = active ? steps[job.stage] : status(r);
+          return (
+            <button
+              key={r.id}
+              className="item"
+              aria-busy={active}
+              aria-current={r.id === row?.id}
+              onClick={() => select(r.id)}
+              title={r.file.name}
+              aria-label={[
+                i + 1,
+                r.file.name,
+                label,
+                r.originalId ? "Paired" : "",
+              ].join(" ")}
+            >
+              <Thumbnail photo={r} />
+              <span className="sr-only">{label}</span>
+              {active ? (
+                <span className="flag active">
+                  <LoaderCircle className="spin" />
+                </span>
+              ) : r.error ||
+                r.problem ||
+                r.result?.report?.status === "partial" ? (
+                <span className="flag error">
+                  <CircleAlert />
+                </span>
+              ) : r.result ? (
+                <span className="flag success">
+                  <Check />
+                </span>
+              ) : r.originalId && mode !== "Upscale" && mode !== "Clean" ? (
+                <span className="flag">
+                  <Link />
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
         <IconButton
           icon={Plus}
           label="Add photos to batch"

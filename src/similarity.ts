@@ -1,10 +1,9 @@
-import { decode } from "./engine";
-export async function fingerprint(file: File | HTMLImageElement) {
-  const img = file instanceof File ? await decode(file) : file;
+export function fingerprint(img: HTMLImageElement) {
   const canvas = document.createElement("canvas");
   canvas.width = 9;
   canvas.height = 8;
-  const context = canvas.getContext("2d")!;
+  const context = canvas.getContext("2d");
+  if (!context) return;
   context.drawImage(img, 0, 0, 9, 8);
   const data = context.getImageData(0, 0, 9, 8).data;
   const luma = (i: number) => data[i] * 3 + data[i + 1] * 6 + data[i + 2];

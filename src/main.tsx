@@ -171,6 +171,7 @@ function App() {
             original={original}
             mode={mode}
             busy={busy}
+            job={s.job}
             sampleBusy={s.sampleBusy}
             sample={s.sample}
             choose={chooseEdit}

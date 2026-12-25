@@ -1,4 +1,5 @@
 import { Zip, ZipPassThrough } from "fflate";
+import { photoSteps, type Progress, type Job } from "./jobs";
 import { localMetadata } from "./localMetadata";
 import { analyze, decode, render } from "./engine";
 import {
@@ -29,8 +30,16 @@ export function describeError(error: unknown) {
     ? error.message
     : "Couldn’t finish this photo. Please try again.";
 }
-export async function snapshot(photo: Photo, signal: AbortSignal) {
-  const { file: json } = await localMetadata({ original: photo.file }, signal);
+export async function snapshot(
+  photo: Photo,
+  signal: AbortSignal,
+  progress: Progress,
+) {
+  const { file: json } = await localMetadata(
+    { original: photo.file },
+    signal,
+    progress,
+  );
   signal.throwIfAborted();
   save(json, "private-metadata.json");
 }
@@ -43,8 +52,7 @@ async function verify(
   metadata: boolean,
 ): Promise<Scan> {
   const info = await analyze(blob, signal, false, metadata);
-  const image = await decode(blob);
-  signal.throwIfAborted();
+  const image = await decode(blob, signal);
   if (
     image.width !== w ||
     image.height !== h ||
@@ -66,7 +74,8 @@ export async function finish(
   settings: JobSettings,
   names: Set<string>,
   signal: AbortSignal,
-  update: (patch: Partial<Row>) => void,
+  update: (activity: Pick<Job, "plan" | "stage" | "bytes">) => void,
+  keep: (file: File) => void,
 ): Promise<Result> {
   const start = performance.now();
   const { mode, prefs, policy } = settings;
@@ -74,11 +83,11 @@ export async function finish(
     clean = mode === "Clean";
   const source = restores(mode) ? original : undefined;
   const rewrite = clean || !!source;
-  const stage = (stage: string) => {
-    signal.throwIfAborted();
-    update({ stage });
+  const plan = photoSteps(renderPhoto, !!row.local, clean, !!source);
+  const progress: Progress = (activity) => {
+    if (!signal.aborted) update({ ...activity, plan });
   };
-  stage("Inspecting");
+  signal.throwIfAborted();
   if (protectedContent(row))
     throw Error(
       "This photo may have content credentials or a disclosure. Keep the file intact and use Inspect.",
@@ -92,14 +101,17 @@ export async function finish(
     h = Math.round(row.h! * factor);
   let blob: Blob = row.local || row.file;
   if (renderPhoto && !row.local) {
-    stage("Rendering");
-    if (!document.hidden)
-      await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => resolve()),
-      );
-    blob = await render(row.file, factor, prefs.format, prefs.quality, signal);
+    progress({ stage: "render" });
+    blob = await render(
+      row.file,
+      factor,
+      prefs.format,
+      prefs.quality,
+      signal,
+      progress,
+    );
   }
-  stage("Verifying image");
+  if (renderPhoto) progress({ stage: rewrite ? "check" : "verify" });
   const { tags, format, containers, hint, profile, highDepth, alpha } = row;
   let scan: Scan = renderPhoto
     ? await verify(blob, w, h, signal, !rewrite)
@@ -113,7 +125,7 @@ export async function finish(
   );
   let report: Report | undefined;
   if (rewrite) {
-    if (renderPhoto) update({ local: new File([blob], name, { type }) });
+    if (renderPhoto) keep(new File([blob], name, { type }));
     if (source?.problem) throw Error(source.problem);
     const reply = await localMetadata(
       {
@@ -122,9 +134,8 @@ export async function finish(
         policy: { ...policy, location: prefs.location, clean },
       },
       signal,
-      stage,
+      progress,
     );
-    stage("Verifying metadata");
     report = reply.report;
     if (!report) throw Error("The metadata couldn’t be verified.");
     blob = reply.file.slice(0, reply.file.size, type);
@@ -148,9 +159,11 @@ export async function finish(
 export async function archive(
   files: File[],
   signal: AbortSignal,
-  progress: (i: number) => void,
+  progress: (i: number, done: number, size: number) => void,
 ) {
   const parts: Blob[] = [];
+  const size = files.reduce((sum, file) => sum + file.size, 0);
+  let done = 0;
   const zip = new Zip((err, data) => {
     if (err) throw err;
     if (data.length) parts.push(new Blob([data as Uint8Array<ArrayBuffer>]));
@@ -158,15 +171,20 @@ export async function archive(
   try {
     for (const [i, file] of files.entries()) {
       signal.throwIfAborted();
-      progress(i + 1);
+      progress(i + 1, done, size);
       const item = new ZipPassThrough(file.name);
       zip.add(item);
-      const chunk = MiB;
-      for (let start = 0; start < file.size; start += chunk) {
-        const end = start + chunk;
+      let last = performance.now();
+      for (let start = 0; start < file.size; start += MiB) {
+        const end = start + MiB;
         const data = await file.slice(start, end).arrayBuffer();
         signal.throwIfAborted();
         item.push(new Uint8Array(data), end >= file.size);
+        done += data.byteLength;
+        if (end < file.size && performance.now() - last >= 100) {
+          last = performance.now();
+          progress(i + 1, done, size);
+        }
       }
     }
     zip.end();

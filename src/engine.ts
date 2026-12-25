@@ -1,16 +1,20 @@
-import Anime from "./anime.cjs";
+import { draw, gpuLimits, type RenderRequest } from "./render";
+import { runWorker, type Progress } from "./jobs";
 import { MiB, maxScale, type Scan } from "./model";
 
-function createInspector() {
+function createWorker() {
   return new Worker(new URL("./worker.ts", import.meta.url), {
     type: "module",
   });
 }
-let inspector = createInspector();
-let inspection = Promise.resolve();
+let worker: Worker | undefined = createWorker();
+worker.onerror = () => {
+  worker = undefined;
+};
+let queue = Promise.resolve();
 export function analyze(
   file: Blob,
-  signal?: AbortSignal,
+  signal: AbortSignal,
   original = false,
   metadata = true,
 ): Promise<Scan> {
@@ -18,74 +22,58 @@ export function analyze(
   if (file.size > limit * MiB)
     throw Error("Choose a photo under " + limit + " MB.");
   if (!file.size) throw Error("This file is empty. Choose another photo.");
-  const task = inspection.then(
-    () =>
-      new Promise<Scan>((resolve, reject) => {
-        signal?.throwIfAborted();
-        const worker = inspector;
-        const abort = () => finish(undefined, signal?.reason, true);
-        const timer = setTimeout(
-          () =>
-            finish(
-              undefined,
-              Error("Reading took too long. Choose a smaller photo."),
-              true,
-            ),
-          30000,
-        );
-        function finish(scan?: Scan, error?: unknown, restart = false) {
-          clearTimeout(timer);
-          signal?.removeEventListener("abort", abort);
-          worker.onmessage = worker.onerror = null;
-          if (restart) {
-            worker.terminate();
-            inspector = createInspector();
-          }
-          if (scan) resolve(scan);
-          else reject(error);
-        }
-        signal?.addEventListener("abort", abort, { once: true });
-        worker.onmessage = ({ data }) =>
-          data.error ? finish(undefined, Error(data.error)) : finish(data);
-        worker.onerror = () =>
-          finish(
-            undefined,
-            Error("Photo inspection failed. Reload Reframe and try again."),
-            true,
-          );
-        worker.postMessage({ file, original, metadata });
-      }),
-  );
-  inspection = task.then(
+  return request<Scan>({ file, original, metadata }, signal);
+}
+
+function request<T extends Scan | Blob | null>(
+  input: RenderRequest | { file: Blob; original: boolean; metadata: boolean },
+  signal: AbortSignal,
+  progress?: Progress,
+): Promise<T> {
+  const task = queue.then(() => {
+    signal.throwIfAborted();
+    return runWorker<T>(
+      (worker ??= createWorker()),
+      input,
+      signal,
+      "scale" in input ? 120000 : 30000,
+      progress,
+      () => {
+        worker = undefined;
+      },
+    );
+  });
+  queue = task.then(
     () => {},
     () => {},
   );
   return task;
 }
-export async function decode(file: Blob) {
+export async function decode(file: Blob, signal: AbortSignal) {
+  signal.throwIfAborted();
   const img = new Image();
-  img.src = URL.createObjectURL(file);
+  const url = URL.createObjectURL(file);
+  const abort = () => img.removeAttribute("src");
+  signal.addEventListener("abort", abort, { once: true });
+  img.src = url;
   try {
     await img.decode();
+    signal.throwIfAborted();
     return img;
   } catch {
+    signal.throwIfAborted();
     throw Error(
       "This browser couldn’t open the photo. Try a new copy or a different format.",
     );
   } finally {
-    URL.revokeObjectURL(img.src);
+    signal.removeEventListener("abort", abort);
+    URL.revokeObjectURL(url);
   }
 }
 export function pixelLimit() {
   return matchMedia("(pointer: coarse)").matches ? 16000000 : 60000000;
 }
-type GpuLimits = { x: number; y: number };
-function gpuLimits(gl: WebGLRenderingContext): GpuLimits {
-  const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-  const [x, y] = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
-  return { x: Math.min(x, max), y: Math.min(y, max) };
-}
-let limits: GpuLimits | null | undefined;
+let limits: ReturnType<typeof gpuLimits> | null | undefined;
 export function safeScale(photo: Scan, probe = true) {
   if (!photo.w || !photo.h) return 10;
   if (limits === undefined && probe) {
@@ -103,57 +91,26 @@ export async function render(
   format: string,
   quality: number,
   signal: AbortSignal,
+  progress: Progress,
 ) {
   signal.throwIfAborted();
-  const img = await decode(file);
-  signal.throwIfAborted();
-  const canvas = document.createElement("canvas"),
-    gl = canvas.getContext("webgl");
+  const job = { file, scale, format, quality, pixelLimit: pixelLimit() };
+  if (
+    typeof OffscreenCanvas === "function" &&
+    typeof createImageBitmap === "function" &&
+    limits !== null
+  ) {
+    const output = await request<Blob | null>(job, signal, progress);
+    signal.throwIfAborted();
+    if (output) return output;
+  }
+  const img = await decode(file, signal);
+  const gl = document.createElement("canvas").getContext("webgl");
   if (!gl)
     throw Error(
       "WebGL unavailable. Use 1× in Finish photos for metadata only, or enable hardware acceleration and retry.",
     );
-  try {
-    const w = Math.round(img.width * scale),
-      h = Math.round(img.height * scale);
-    const { x, y } = gpuLimits(gl);
-    if (w * h > pixelLimit() || w > x || h > y)
-      throw Error(
-        "This image is too large to render here. Choose a smaller scale or use a desktop.",
-      );
-    const scaler = Anime.Scaler(gl);
-    scaler.inputImage(img);
-    scaler.resize(scale, {});
-    if (
-      gl.isContextLost() ||
-      gl.getError() ||
-      gl.drawingBufferWidth !== w ||
-      gl.drawingBufferHeight !== h ||
-      gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE
-    )
-      throw Error(
-        "The graphics processor ran out of memory. Reduce the scale and retry.",
-      );
-    const blob = await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob(
-        (b) =>
-          b
-            ? resolve(b)
-            : reject(
-                Error("Can’t encode this image. Try a smaller scale or PNG."),
-              ),
-        format,
-        quality / 100,
-      ),
-    );
-    signal.throwIfAborted();
-    if (gl.isContextLost())
-      throw Error(
-        "The graphics connection was lost. Try again at a smaller scale.",
-      );
-    return blob;
-  } finally {
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    canvas.width = canvas.height = 0;
-  }
+  const blob = await draw(gl, img, job, () => progress({ stage: "encode" }));
+  signal.throwIfAborted();
+  return blob;
 }

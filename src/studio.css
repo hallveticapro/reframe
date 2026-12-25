@@ -502,3 +502,8 @@ dialog.full-view {
 .flag.success {
   color: var(--ok);
 }
+
+.flag.active {
+  background: var(--accent);
+  color: var(--ink);
+}

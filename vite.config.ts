@@ -1,6 +1,12 @@
+import { statSync } from "node:fs";
 import { defineConfig } from "vite";
 
 export default defineConfig({
+  define: {
+    "import.meta.env.METADATA_ENGINE_BYTES": statSync(
+      new URL(import.meta.resolve("@6over3/zeroperl-ts/zeroperl.wasm")),
+    ).size,
+  },
   worker: {
     format: "es",
     plugins: () => [
