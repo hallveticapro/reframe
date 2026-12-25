@@ -49,6 +49,7 @@ aside h2 > svg,
   font-size: var(--normal);
 }
 .original-drop small {
+  text-wrap: balance;
   margin-top: 4px;
   font-size: var(--xs);
 }
@@ -87,6 +88,7 @@ button.original-drop:not(:disabled):hover {
   flex: 1;
 }
 .photo-link small {
+  text-wrap: balance;
   display: flex;
   align-items: center;
   gap: 5px;

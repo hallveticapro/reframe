@@ -67,7 +67,11 @@ function processingLabel(s: Workspace, confirm: boolean, retry: boolean) {
   if (retry) return "Try again";
   if (s.mode === "Finish" && s.prefs.scale === 1)
     return s.original ? "Copy metadata & download" : "Save unchanged copy";
-  return "Process & Download";
+  if (s.mode === "Clean") return "Clean & download";
+  if (s.mode === "Restore") return "Restore & download";
+  return s.mode === "Finish" && s.original
+    ? "Finish & download"
+    : "Upscale & download";
 }
 function batchDescription(s: Workspace, r: Row) {
   if (r.result) {

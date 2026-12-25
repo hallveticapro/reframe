@@ -9,7 +9,7 @@
   min-height: clamp(530px, calc(100svh - 248px), 810px);
 }
 .stage.vacant {
-  min-height: clamp(554px, calc(100svh - 242px), 755px);
+  min-height: clamp(540px, calc(100svh - 257px), 755px);
   background-color: var(--tint);
   overflow: hidden;
 }

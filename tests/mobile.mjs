@@ -7,11 +7,16 @@ try {
   for (const [width, height] of [
     [320, 568],
     [390, 844],
+    [568, 320],
+    [640, 360],
     [667, 375],
+    [736, 414],
     [812, 375],
     [844, 390],
     [932, 430],
+    [1024, 600],
     [1024, 768],
+    [1180, 820],
   ]) {
     const mobile = width <= 820 || height <= 550;
     const page = await browser.newPage({
@@ -26,9 +31,33 @@ try {
     page.setDefaultTimeout(10000);
     await page.goto(base);
     const btn = (name) => page.getByRole("button", { name, exact: true });
-    await page
-      .getByLabel("Original photos")
-      .setInputFiles(["public/samples/cover.jpg", "public/samples/lagoon.jpg"]);
+    await btn("Choose photos").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    for (const selector of [".choose", ".sample", ".original-drop"]) {
+      const target = await page.locator(selector).boundingBox();
+      assert(
+        target.y >= 0 &&
+          target.x >= 0 &&
+          target.x + target.width <= width + 1 &&
+          target.y + target.height <= height + 1 &&
+          target.height >= 44,
+        width + "×" + height + " " + selector + " " + JSON.stringify(target),
+      );
+    }
+    const originals = page.getByLabel("Original photos");
+    await originals.setInputFiles("public/samples/cover.jpg");
+    await page.locator(".capture").waitFor();
+    const picker = await btn("Choose matching edit").boundingBox();
+    assert(
+      picker.y + picker.height <= height + 1,
+      width + "×" + height + " original first " + JSON.stringify(picker),
+    );
+    const header = await page.locator(".section-title").boundingBox();
+    assert(
+      header.height < 54,
+      width + "×" + height + " original header " + JSON.stringify(header),
+    );
+    await originals.setInputFiles("public/samples/lagoon.jpg");
     await page
       .getByLabel("Edited photos")
       .setInputFiles("public/samples/cover.jpg");

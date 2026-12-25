@@ -131,7 +131,7 @@ function Empty({
       <h2>{title}</h2>
       <p className="drop-copy">
         {original ? (
-          "Your edit supplies the pixels. The original supplies the details."
+          "Your edit sets the look. This original adds the camera details."
         ) : (
           <>Drag and drop here or paste from your clipboard</>
         )}

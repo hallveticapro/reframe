@@ -118,6 +118,9 @@ function ExportSettings({
       <div className="scale-block">
         <div className="control-label">
           <span>Scale</span>
+          {!scaled && mode === "Finish" && prefs.scale !== 1 && (
+            <span>1× for metadata only</span>
+          )}
           {scaled && (
             <span className={warn ? "size-warning" : "dimensions"}>
               {scaled} px

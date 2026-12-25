@@ -130,6 +130,13 @@ function App() {
       <main className={"shell" + (row ? " has-photo" : "")}>
         <div className="title">
           <h1>{modes[mode][0]}</h1>
+          {!row && !original && (
+            <p className="purpose">
+              {mode === "Finish"
+                ? "Upscale an edit, restore its camera details, or both."
+                : modes[mode][1]}
+            </p>
+          )}
           <button className="privacy" onClick={() => setPanel("privacy")}>
             <ShieldCheck /> Browser only
           </button>
