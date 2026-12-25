@@ -265,6 +265,7 @@ test("JPEG application segments, PNG and WebP provenance chunks remain detectabl
   const flagged = Buffer.concat([
     jpg.subarray(0, 2),
     app11,
+    Buffer.from([255, 235, 0, 6, 65, 66, 67, 68]),
     app11,
     jpg.subarray(2),
   ]);
@@ -277,15 +278,23 @@ test("JPEG application segments, PNG and WebP provenance chunks remain detectabl
   marker.write("caBX", 4);
   marker.writeUInt32BE(crc32(marker.subarray(4, 8)), 8);
   assert.equal(
-    inspect(Buffer.concat([png.subarray(0, -12), marker, png.subarray(-12)]))
-      .containers,
-    1,
+    inspect(
+      Buffer.concat([png.subarray(0, -12), marker, marker, png.subarray(-12)]),
+    ).containers,
+    2,
   );
   const webp = Buffer.from(
     "524946461a000000574542505650384c050000002f00000000004332504100000000",
     "hex",
   );
   assert.equal(inspect(webp).containers, 1);
+  const multiple = Buffer.concat([
+    webp,
+    Buffer.from("43325041030000006162630043325041020000006465", "hex"),
+  ]);
+  multiple.writeUInt32LE(multiple.length - 8, 4);
+  assert.equal(inspect(multiple).containers, 3);
+  assert.throws(() => inspect(multiple.subarray(0, -1)));
   const hint = Buffer.from("DigitalSourceType");
   const markerLength = Buffer.from([255, 225, 0, 2 + hint.length]);
   assert.equal(

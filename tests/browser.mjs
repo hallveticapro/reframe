@@ -10,7 +10,12 @@ const browser = await (process.env.WEBKIT ? webkit : chromium).launch(
 const base = process.env.BASE || "http://localhost:8080";
 const page = await browser.newPage({
   viewport: { width: 1366, height: 850 },
-  bypassCSP: true,
+});
+await page.addInitScript({
+  content:
+    "{const module = {};\n" +
+    fs.readFileSync("src/anime.cjs", "utf8") +
+    "\nwindow.referenceRenderer = module.exports;}",
 });
 const requests = [];
 const fallbackScripts = [];
@@ -47,12 +52,12 @@ await page.screenshot({ path: "artifacts/desktop.png" });
 await page.setViewportSize({ width: 375, height: 812 });
 await page.screenshot({ path: "artifacts/mobile.png" });
 assert(await page.evaluate(() => document.documentElement.scrollWidth <= 375));
-const file = async (w, h) => ({
+const file = async (w, h, pattern = "gradient") => ({
   name: "test.png",
   mimeType: "image/png",
   buffer: Buffer.from(
     await page.evaluate(
-      ([w, h]) => {
+      ([w, h, pattern]) => {
         const c = document.createElement("canvas");
         c.width = w;
         c.height = h;
@@ -62,11 +67,37 @@ const file = async (w, h) => ({
         g.addColorStop(1, "blue");
         x.fillStyle = g;
         x.fillRect(0, 0, w, h);
-        x.fillStyle = "white";
-        for (let i = 0; i < w; i += 5) x.fillRect(i, 0, 1, h / 2);
+        if (pattern === "strands") {
+          x.fillStyle = "#f1d6ae";
+          x.fillRect(0, 0, w, h);
+          for (let i = -40; i < w + 40; i++) {
+            x.strokeStyle = i % 3 ? "#3d2519bb" : "#a86d47";
+            x.lineWidth = 0.25 + (((i % 5) + 5) % 5) * 0.2;
+            x.beginPath();
+            x.moveTo(i, 0);
+            x.bezierCurveTo(
+              i - 54,
+              58,
+              i + 63,
+              h - 70,
+              i + 20 * Math.sin(i),
+              h,
+            );
+            x.stroke();
+          }
+        } else if (pattern === "checker") {
+          x.fillStyle = "black";
+          x.fillRect(0, 0, w, h);
+          x.fillStyle = "white";
+          for (let y = 0; y < h; y += 3)
+            for (let i = y % 6; i < w; i += 6) x.fillRect(i, y, 3, 3);
+        } else {
+          x.fillStyle = "white";
+          for (let i = 0; i < w; i += 5) x.fillRect(i, 0, 1, h / 2);
+        }
         return c.toDataURL().split(",")[1];
       },
-      [w, h],
+      [w, h, pattern],
     ),
     "base64",
   ),
@@ -84,6 +115,8 @@ for (const [scale, w, h, fixture] of [
   [2, 1, 1],
   [2.5, 139, 3],
   [3, 17, 257],
+  [3, 231, 257, await file(231, 257, "strands")],
+  [2.5, 341, 211, await file(341, 211, "checker")],
   [4, 43, 51],
   [10, 43, 51],
   [
@@ -102,9 +135,6 @@ for (const [scale, w, h, fixture] of [
     await page.getByRole("button", { name: "Tools", exact: true }).click();
     await page.getByRole("button", { name: /Upscale only/ }).click();
   }
-  await page.addScriptTag({
-    content: "var module={};" + fs.readFileSync("src/anime.cjs", "utf8"),
-  });
   await page
     .locator("input[type=file]")
     .first()
@@ -143,7 +173,7 @@ for (const [scale, w, h, fixture] of [
     await input.decode();
     const c = document.createElement("canvas"),
       gl = c.getContext("webgl"),
-      s = module.exports.Scaler(gl);
+      s = window.referenceRenderer.Scaler(gl);
     s.inputImage(input);
     s.resize(scale, {});
     const ref = new Image();
@@ -168,7 +198,7 @@ for (const [scale, w, h, fixture] of [
       if (x[i] !== y[i]) diff++;
       max = Math.max(max, Math.abs(x[i] - y[i]));
     }
-    return [out.naturalWidth, out.naturalHeight, diff, max];
+    return [out.naturalWidth, out.naturalHeight, diff, max, s.bold, s.blur];
   }, scale);
   console.log(metrics);
   assert.deepEqual(metrics, [
@@ -176,6 +206,8 @@ for (const [scale, w, h, fixture] of [
     Math.round(h * scale),
     0,
     0,
+    6,
+    2,
   ]);
 }
 assert.equal(requests.length, 0);

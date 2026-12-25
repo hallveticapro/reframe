@@ -18,7 +18,6 @@ try {
     const mobile = width <= 600;
     const context = await browser.newContext({
       viewport: { width, height: mobile ? 812 : 850 },
-      bypassCSP: true,
       colorScheme,
       hasTouch: mobile,
       isMobile: mobile,

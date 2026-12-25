@@ -49,6 +49,10 @@ const modules = files.filter((name) => name.endsWith(".wasm"));
 assert.equal(modules.length, 1);
 const hash = (path) =>
   createHash("sha256").update(readFileSync(path)).digest("hex");
+assert.ok(
+  readFileSync("PRD.md", "utf8").includes(hash("src/anime.cjs")),
+  "Upstream renderer differs from the reviewed source",
+);
 assert.equal(
   hash("dist/" + modules[0]),
   "a6ae97f184fabc444b0b70d77c3d16475bfb3de16ebfb58ab8b2fbf98a53835e",
