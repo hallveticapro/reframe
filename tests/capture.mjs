@@ -132,3 +132,50 @@ test("combined reads require exactly one record for each file, in order", () => 
     }),
   );
 });
+
+import { hasSourceDetails, sourceHistory } from "../src/provenance.ts";
+
+test("source history preserves readable codes without passing private text as a tool argument", () => {
+  assert(!hasSourceDetails({ tags: { Model: "Studio" } }));
+  for (const scan of [
+    { tags: {}, containers: 1 },
+    { tags: {}, hint: true },
+    { tags: { DigitalSourceType: "camera" } },
+    { tags: { "XMP:AIInfo": {} } },
+  ])
+    assert(hasSourceDetails(scan));
+  const code =
+    "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia";
+  const marker = "XMP-iptcExt:DigitalSourceType";
+  const defaults = sourceHistory({ [marker]: code }, "render").args;
+  fc.assert(
+    fc.property(fc.string({ maxLength: 1024 }), (value) => {
+      const privateText = "private-text:" + value;
+      const fields = {
+        [marker]: privateText,
+        "CBOR:Actions": [
+          { digitalSourceType: code + privateText, prompt: privateText },
+        ],
+        "XMP:Subject": privateText,
+      };
+      assert.deepEqual(sourceHistory(fields, "render").args, defaults);
+    }),
+  );
+  const record = sourceHistory(
+    { "CBOR:Actions": [{ digitalSourceType: code }] },
+    "render",
+  );
+  assert(record.args.includes("-" + marker + "=" + code));
+  assert.throws(() => record.verify({ [marker]: code }), /source details/);
+  const event = {
+    SoftwareAgent: "Reframe",
+    Parameters: record.args[0].split("parameters=")[1].slice(0, -1),
+  };
+  const history = { "XMP-xmpMM:History": [event] };
+  assert.throws(() => record.verify(history), /source details/);
+  assert.throws(
+    () => record.verify({ ...history, [marker]: code + "other" }),
+    /source details/,
+  );
+  record.verify({ ...history, [marker]: code });
+});

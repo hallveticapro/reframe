@@ -6,9 +6,9 @@
     "test": "node --test tests/core.mjs tests/capture.mjs tests/containers.mjs",
     "build": "tsc --noEmit && vite build && node scripts/check-pages.mjs",
     "lint": "prettier --check 'src/*.{ts,tsx,css}' 'tests/*.mjs' 'site/*.tsx' 'scripts/*.mjs' vite.config.ts index.html 404.html '{about,privacy,terms,faq}/index.html' && tsc --noEmit --noUnusedLocals --noUnusedParameters",
-    "test:browser": "node tests/browser.mjs && node tests/pair.mjs && node tests/keep-size.mjs && node tests/workspace.mjs && node tests/imports.mjs && node tests/batch.mjs && node tests/theme.mjs && node tests/keyboard.mjs && node tests/resilience.mjs && node tests/progress.mjs && node tests/mobile.mjs && node tests/viewer.mjs && node tests/accessibility.mjs && node tests/transfer.mjs && node tests/repeat.mjs && node tests/pages.mjs",
+    "test:browser": "node tests/browser.mjs && node tests/pair.mjs && node tests/keep-size.mjs && node tests/workspace.mjs && node tests/imports.mjs && node tests/batch.mjs && node tests/theme.mjs && node tests/keyboard.mjs && node tests/resilience.mjs && node tests/progress.mjs && node tests/mobile.mjs && node tests/viewer.mjs && node tests/accessibility.mjs && node tests/transfer.mjs && node tests/provenance.mjs && node tests/repeat.mjs && node tests/pages.mjs",
     "test:webkit": "WEBKIT=1 node tests/keep-size.mjs && WEBKIT=1 node tests/progress.mjs && WEBKIT=1 node tests/workspace.mjs && WEBKIT=1 node tests/imports.mjs && WEBKIT=1 node tests/batch.mjs && WEBKIT=1 node tests/theme.mjs && WEBKIT=1 node tests/keyboard.mjs && WEBKIT=1 node tests/mobile.mjs && WEBKIT=1 node tests/pages.mjs",
-    "test:webkit:gpu": "WEBKIT=1 SMALL=1 node tests/browser.mjs && WEBKIT=1 node tests/pair.mjs && WEBKIT=1 node tests/viewer.mjs && WEBKIT=1 node tests/repeat.mjs",
+    "test:webkit:gpu": "WEBKIT=1 SMALL=1 node tests/browser.mjs && WEBKIT=1 node tests/pair.mjs && WEBKIT=1 node tests/viewer.mjs && WEBKIT=1 node tests/provenance.mjs && WEBKIT=1 node tests/repeat.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 8080"
   },
   "repository": {

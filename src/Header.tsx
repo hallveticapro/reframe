@@ -304,9 +304,9 @@ export function Privacy({ onClose }: { onClose: () => void }) {
           include exact coordinates and device identifiers.
         </p>
         <p>
-          Keep the camera file. Exports are edits. Reframe leaves detected
-          content credentials and disclosures intact by blocking changes to
-          those files.
+          Reframe makes a separate copy. The source file keeps its original
+          credentials. Any new pixels or camera details belong to the edited
+          copy.
         </p>
         <p>
           <a href="/privacy/" target="_blank" rel="noopener noreferrer">

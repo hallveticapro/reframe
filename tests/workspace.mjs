@@ -209,9 +209,15 @@ try {
   assert.equal(await button("1×").getAttribute("aria-pressed"), "true");
   await button("Clear all").click();
   for (const format of ["webp", "jpg", "png"]) {
-    await edits.setInputFiles(photo("protected." + format));
-    await page.getByText(/Possible content credentials/).waitFor();
-    assert(await action.isDisabled());
+    const source = photo("protected." + format);
+    await edits.setInputFiles(source);
+    await page.locator(".pair img").first().waitFor();
+    assert(await action.isEnabled());
+    assert.doesNotMatch(
+      await page.locator("main").innerText(),
+      /protected photo|possible content credentials/i,
+    );
+    assert.deepEqual(await download(action), source.buffer);
     await button("View metadata").click();
     await page.getByText("Digital Source Type", { exact: true }).waitFor();
     await button("Close").click();

@@ -1,5 +1,6 @@
 import { Zip, ZipPassThrough } from "fflate";
 import { photoSteps, type Progress, type Job } from "./jobs";
+import { hasSourceDetails } from "./provenance";
 import { localMetadata } from "./localMetadata";
 import { analyze, decode, render } from "./engine";
 import {
@@ -7,7 +8,6 @@ import {
   outputName,
   sameRender,
   type RenderOptions,
-  protectedContent,
   usesRenderer,
   restores,
   type MetadataPolicy,
@@ -59,7 +59,6 @@ async function verify(
     image.width !== w ||
     image.height !== h ||
     info.containers ||
-    info.hint ||
     w * h !== info.w! * info.h!
   )
     throw Error("Output verification failed. No file was saved.");
@@ -92,19 +91,16 @@ export async function finish(
   const renderPhoto = usesRenderer(mode, prefs.scale),
     clean = mode === "Clean";
   const source = restores(mode) ? original : undefined;
-  const rewrite = clean || !!source;
+  const edit = renderPhoto && hasSourceDetails(row) ? row.file : undefined;
+  const rewrite = clean || !!source || !!edit;
   const base = renderPhoto
     ? (row.local ?? reusablePixels(row.file, prefs))
     : undefined;
-  const plan = photoSteps(renderPhoto, !!base, clean, !!source);
+  const plan = photoSteps(renderPhoto, !!base, clean, rewrite);
   const progress: Progress = (activity) => {
     if (!signal.aborted) update({ ...activity, plan });
   };
   signal.throwIfAborted();
-  if (protectedContent(row))
-    throw Error(
-      "This photo may have content credentials or a disclosure. Keep the file intact and use Inspect.",
-    );
   if (!source && mode === "Restore")
     throw Error(
       "Pair this edit with its camera original to restore capture data.",
@@ -145,11 +141,12 @@ export async function finish(
   );
   let report: Report | undefined;
   if (rewrite) {
-    if (renderPhoto) keep(new File([blob], name, { type }));
+    if (renderPhoto && !edit) keep(new File([blob], name, { type }));
     if (source?.problem) throw Error(source.problem);
     const reply = await localMetadata(
       {
         target: blob,
+        edit,
         original: source?.file,
         policy: { ...policy, location: prefs.location, clean },
       },
@@ -157,7 +154,8 @@ export async function finish(
       progress,
     );
     report = reply.report;
-    if (!report) throw Error("The metadata couldn’t be verified.");
+    if (!report && (source || clean))
+      throw Error("The metadata couldn’t be verified.");
     blob = reply.file.slice(0, reply.file.size, type);
     scan = await verify(blob, w, h, signal, true);
     if (scan.format !== ext)

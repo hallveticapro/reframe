@@ -13,7 +13,6 @@ import {
   empty,
   invalidate,
   pair,
-  protectedContent,
   removePhoto,
   removePhotos,
   sameRender,
@@ -132,10 +131,7 @@ export function useWorkspace() {
   const reading = !!next;
   const opening = useImportProgress(next, rows, hasSource ? originals : []);
   const finished = rows.flatMap((r) => (r.result ? [r.result.file] : []));
-  const ready = useMemo(
-    () => rows.filter((r) => r.state === "ready" && !protectedContent(r)),
-    [rows],
-  );
+  const ready = useMemo(() => rows.filter((r) => r.state === "ready"), [rows]);
   const pending = ready.filter(
     (r) =>
       !r.result &&

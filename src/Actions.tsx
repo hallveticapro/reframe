@@ -25,7 +25,6 @@ import {
   type Row,
   restores,
   verifiedFields,
-  protectedContent,
 } from "./model";
 import { Dialog, IconButton, Thumbnail } from "./ui";
 import { PhotoList } from "./PhotoList";
@@ -62,7 +61,6 @@ function processingLabel(s: Workspace, confirm: boolean, retry: boolean) {
   if (s.mode === "Restore" && !s.original) return "Pair an original first";
   if (s.row?.problem) return "Choose a valid edit";
   if (s.row && s.original?.problem) return "Check the original";
-  if (s.row && protectedContent(s.row)) return "Protected photo";
   if (s.row?.local) return "Retry restoration";
   if (retry) return "Try again";
   if (s.mode === "Finish" && s.prefs.scale === 1)
@@ -85,7 +83,6 @@ function batchDescription(s: Workspace, r: Row) {
       : "Unchanged copy · keeps any GPS";
   }
   if (r.problem || r.error) return r.problem || r.error;
-  if (protectedContent(r)) return "Protected photo · inspection only";
   if (s.mode === "Clean" || s.mode === "Upscale") return "";
   const source = s.sourceFor(r);
   if (source) return source.problem || source.file.name;
@@ -366,7 +363,6 @@ export function BatchReview({
       r.problem ||
       r.error ||
       r.result?.report?.status === "partial" ||
-      protectedContent(r) ||
       (restores(s.mode) && s.sourceFor(r)?.problem)
     );
   return (

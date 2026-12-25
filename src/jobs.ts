@@ -29,12 +29,12 @@ export function photoSteps(
   render: boolean,
   cached: boolean,
   clean: boolean,
-  restore: boolean,
+  rewrite: boolean,
 ) {
   const plan: Step[] = [];
   if (render && !cached) plan.push("render", "encode");
-  if (render && (clean || restore)) plan.push("check");
-  if (clean || restore) plan.push("read", clean ? "clean" : "copy");
+  if (render && rewrite) plan.push("check");
+  if (rewrite) plan.push("read", clean ? "clean" : "copy");
   plan.push("verify");
   return plan;
 }

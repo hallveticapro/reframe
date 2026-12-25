@@ -46,4 +46,8 @@ An unpaired 1× copy keeps existing metadata, including GPS. In a mixed 1× batc
 
 ## Provenance boundary
 
-The current preservation requirement supersedes the reference cleaner. Suspected signed containers and recognized disclosure signals block edits. Inspection remains available. Detection is heuristic and can miss signals or flag an unrelated match. There is no authentication claim or pixel watermark processing. Keep source files intact.
+Reframe processes edits with source information in the same queue as any photo. A 1× unpaired copy keeps the entire file. Other operations make a separate derivative. Originals and edits are read-only. No signature is extended to new pixels or changed metadata.
+
+For rendered files with a recognized disclosure or provenance container, the metadata worker reads the edit separately from the optional camera donor. It preserves the edit’s [IPTC Digital Source Type](https://iptc.org/std/photometadata/specification/IPTC-PhotoMetadata-2025.1.html) when present. Otherwise it uses a readable IPTC type from the source action records if available. An XMP history entry identifies the copy as unsigned, includes readable source codes and records Reframe’s role. Free-text prompts and personal identifiers are excluded from that entry. For metadata changes on a credentialed edit the worker writes a separate file without transplanting the old signed container. It checks the output against the input’s encoded image payload and verifies the history and declared type by reading them back.
+
+A container match is a hint. The app does not verify cryptographic claims, recover every possible disclosure or inspect embedded pixel watermarks. Keep the input to retain its complete history.

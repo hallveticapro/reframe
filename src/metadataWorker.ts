@@ -2,12 +2,14 @@ import { MemoryFileSystem, ZeroPerl } from "@6over3/zeroperl-ts";
 import script from "exiftool-vendored.pl/bin/exiftool?raw";
 import { fileTags, metadataLimit, transfer } from "./capture";
 import fields from "./fields.json";
+import { sourceHistory } from "./provenance";
 import { inspect, samePayload } from "./parse";
 import type { MetadataJob, Output } from "./localMetadata";
 import type { Step } from "./jobs";
 const stage = (stage: Step) => postMessage({ progress: { stage } });
 async function processFile({
   engine,
+  edit,
   original,
   target,
   policy,
@@ -107,21 +109,26 @@ async function processFile({
   const path = "/target." + facts.format,
     output = "/result." + facts.format;
   fs.addFile(path, input);
-  const [before, tags = {}] = await read(
-    original ? [path, "/original"] : [path],
-    "-n",
-  );
-  if (
-    facts.containers ||
-    facts.hint ||
-    Object.keys(before).some((k) =>
-      /DigitalSourceType|aiinfo|generative|c2pa|jumbf/i.test(k),
-    )
-  )
-    throw Error("Possible signed content or disclosure. Keep the file intact.");
-  const { args, report } = transfer(tags, policy, facts.format);
+  const paths = [path];
+  if (original) paths.push("/original");
+  if (edit) {
+    fs.addFile("/edit", edit);
+    paths.push("/edit");
+  }
+  const records = await read(paths, "-n");
+  const before = records[0];
+  const capture =
+    original || policy.clean
+      ? transfer(original ? records[1] : {}, policy, facts.format)
+      : undefined;
+  const provenance = edit
+    ? sourceHistory(records.at(-1)!, "render")
+    : facts.containers
+      ? sourceHistory(before, "metadata")
+      : undefined;
+  const args = [...(capture?.args ?? []), ...(provenance?.args ?? [])];
   if (facts.format === "png" && !facts.trailingChunks) args.unshift("-fast1");
-  if (!policy.clean)
+  if (original)
     args.push(
       "-ExifIFD:ExifImageWidth=" + facts.w,
       "-ExifIFD:ExifImageHeight=" + facts.h,
@@ -154,12 +161,13 @@ async function processFile({
     facts.h !== saved.h ||
     before["IFD0:Orientation"] !== after["IFD0:Orientation"] ||
     !samePayload(parts, check) ||
-    (!policy.clean &&
+    (original &&
       (after["ExifIFD:ExifImageWidth"] !== facts.w ||
         after["ExifIFD:ExifImageHeight"] !== facts.h))
   )
     throw Error("Image data or orientation changed. No file was saved.");
-  return { file: result, report: report(before, after, warning) };
+  provenance?.verify(after);
+  return { file: result, report: capture?.report(before, after, warning) };
 }
 onmessage = async ({ data }) => {
   try {

@@ -18,7 +18,6 @@ import {
   dimensions,
   fileType,
   formats,
-  protectedContent,
   reviewMessage,
   scalable,
   usesRenderer,
@@ -405,18 +404,6 @@ export function Export(props: ExportProps) {
           )}
           <ExportSettings {...props} />
         </>
-      )}
-      {row && mode !== "Inspect" && protectedContent(row) && (
-        <div className="limit-box">
-          <p className="warning">
-            <LockKeyhole />
-            Possible content credentials or disclosure. Preserve this file
-            intact.
-          </p>
-          <button className="text-button" onClick={inspect}>
-            Inspect metadata
-          </button>
-        </div>
       )}
     </section>
   );

@@ -237,7 +237,7 @@ function display(photo: Photo | Result | undefined) {
         " provenance container" +
         (photo.containers === 1 ? "" : "s")
       : photo.hint
-        ? "Possible signature or disclosure"
+        ? "Source information present"
         : photo.containers === 0
           ? "No matching containers"
           : "",

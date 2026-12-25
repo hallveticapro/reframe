@@ -4,8 +4,8 @@ import type { Report } from "./model";
 import { runWorker, type Progress } from "./jobs";
 
 type Operation =
-  | { original: Blob; target?: never; policy?: never }
-  | { original?: Blob; target: Blob; policy: Policy };
+  | { original: Blob; target?: never; policy?: never; edit?: never }
+  | { original?: Blob; target: Blob; policy: Policy; edit?: Blob };
 export type MetadataJob = Operation & { engine: Blob };
 export type Output = { file: Blob; report?: Report };
 let engine: Blob | undefined;

@@ -155,14 +155,6 @@ export const fileType = (photo: Scan) =>
 export const hasLocation = (tags: Tags) =>
   (tags.latitude != null && tags.longitude != null) ||
   (tags.GPSLatitude != null && tags.GPSLongitude != null);
-export const protectedContent = (photo: Scan) =>
-  Boolean(
-    photo.containers ||
-    photo.hint ||
-    Object.keys(photo.tags).some((k) =>
-      /DigitalSourceType|AIInfo|Generative/i.test(k),
-    ),
-  );
 const stem = (f: File) =>
   f.name
     .replace(/\.[^.]+$/, "")
