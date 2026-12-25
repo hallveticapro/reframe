@@ -183,6 +183,113 @@ try {
   assert(samePayload(payload(edit), payload(cleaned)));
   assert.equal(read(cleaned)[xmp], codes + "digitalCapture");
   assert.equal(read(cleaned)["GPS:GPSLongitude"], undefined);
+  const option = p.getByRole("switch", { name: "Remove embedded AI metadata" });
+  async function setRemoval(enabled) {
+    await btn("Settings").click();
+    assert.equal(await option.isChecked(), !enabled);
+    assert.match(
+      await option
+        .getAttribute("aria-describedby")
+        .then((id) =>
+          p.evaluate((id) => document.getElementById(id).textContent, id),
+        ),
+      /Watermarks and signals in pixels can remain/,
+    );
+    await option.setChecked(enabled);
+    await btn("Done").click();
+  }
+  await setRemoval(true);
+  assert.equal(read(await save())[xmp], codes + "digitalCapture");
+  await btn("Clear all").click();
+  const tool = (bytes, ...args) =>
+    execFileSync(
+      "perl",
+      ["node_modules/exiftool-vendored.pl/bin/exiftool", ...args, "-"],
+      { input: bytes, maxBuffer: 5000000 },
+    );
+  const generated = tool(
+    edit,
+    "-o",
+    "-",
+    "-" + xmp + "=" + codes + "trainedAlgorithmicMedia",
+    "-XMP-iptcExt:AIPromptInformation=private example",
+    "-XMP-iptcExt:AIPromptWriterName=Example",
+    "-XMP-iptcExt:AISystemUsed=Studio",
+    "-XMP-iptcExt:AISystemVersionUsed=123",
+    "-Artist=Preserved credit",
+  );
+  assert.equal(
+    Object.keys(JSON.parse(tool(generated, "-j", "-G1", "-s"))[0]).filter((k) =>
+      k.startsWith("XMP-iptcExt:AI"),
+    ).length,
+    4,
+  );
+  await upload(generated);
+  const noAI = (file) => {
+    const written = read(file);
+    assert.equal(written[xmp], undefined);
+    assert.doesNotMatch(
+      file.toString("latin1"),
+      /trainedAlgorithmicMedia|AIPrompt|AISystem|private example|Source includes AI editing information/i,
+    );
+    return written;
+  };
+  const safe = await save();
+  assert(samePayload(payload(generated), payload(safe)));
+  assert.equal(noAI(safe)["IFD0:Artist"], "Preserved credit");
+  assert.equal(read(safe)["GPS:GPSLongitude"], undefined);
+  await btn("Tools").click();
+  await p.getByRole("button", { name: /Finish photos/ }).click();
+  await btn("1×").click();
+  const stripped = await save();
+  assert(samePayload(payload(stripped), payload(generated)));
+  assert.equal(noAI(stripped)["GPS:GPSLongitude"], 5);
+  await setRemoval(false);
+  assert.deepEqual(await save(), generated);
+  await setRemoval(true);
+  await originals.setInputFiles({
+    name: "camera.jpg",
+    mimeType: "image/jpeg",
+    buffer: original,
+  });
+  await p.locator(".capture").waitFor();
+  assert.equal(noAI(await save())["IFD0:Model"], "Studio Camera");
+  await btn("Clear all").click();
+  await upload(edit);
+  assert.deepEqual(await save(), edit);
+  await btn("Clear all").click();
+  await upload(copied, "earlier.png");
+  const previous = await save();
+  assert(samePayload(payload(copied), payload(previous)));
+  assert.equal(noAI(previous)["IFD0:Model"], "Studio Camera");
+  assert.match(
+    read(previous)["XMP-xmpMM:History"].at(-1).Parameters,
+    /unsigned/,
+  );
+  await btn("Clear all").click();
+  await upload(source, "creator.png");
+  const metadataOnly = await save();
+  assert(samePayload(payload(metadataOnly), payload(source)));
+  assert.match(
+    noAI(metadataOnly)["XMP-xmpMM:History"].at(-1).Parameters,
+    /unsigned/,
+  );
+  await p.getByRole("button", { name: /^Export settings/ }).click();
+  await btn("2×").click();
+  const rendered = await save();
+  assert.equal(inspect(rendered).w, 3468);
+  assert.match(
+    noAI(rendered)["XMP-xmpMM:History"].at(-1).Parameters,
+    /unsigned/,
+  );
+  assert.deepEqual(fs.readFileSync(banner), source);
+  await btn("Clear all").click();
+  await p.reload();
+  await btn("Settings").click();
+  assert.equal(await option.isChecked(), false);
+  console.log(
+    "Opt-in AI metadata cleanup, readback, unpaired and paired transfers, resize and session reset passed",
+  );
   assert.deepEqual(issues, []);
   console.log(
     "Cleanup retained the source label and pixels, removed GPS and made no upload",

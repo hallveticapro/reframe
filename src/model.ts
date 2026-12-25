@@ -67,8 +67,12 @@ export function preferences(stored: string | null): Preferences {
   return prefs;
 }
 export type Tags = Record<string, unknown>;
-export type MetadataPolicy = { identifiers: boolean; descriptive: boolean };
-export const captureDefaults = { identifiers: false, descriptive: true };
+export const captureDefaults = {
+  identifiers: false,
+  descriptive: true,
+  removeAI: false,
+};
+export type MetadataPolicy = typeof captureDefaults;
 export type Scan = {
   tags: Tags;
   w?: number;

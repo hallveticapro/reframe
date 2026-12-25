@@ -195,7 +195,79 @@ test("combined reads require exactly one record for each file, in order", () => 
   );
 });
 
-import { hasSourceDetails, sourceHistory } from "../src/provenance.ts";
+import {
+  aiMetadata,
+  hasSourceDetails,
+  sourceHistory,
+} from "../src/provenance.ts";
+
+test("AI cleanup only selects known export fields and leaves unrelated sources intact", () => {
+  const key = "XMP-iptcExt:DigitalSourceType";
+  const root = "http://cv.iptc.org/newscodes/digitalsourcetype/";
+  const history = "XMP-xmpMM:History";
+  const ai = "trainedAlgorithmicMedia";
+  for (const code of [
+    ai,
+    "compositeWithTrainedAlgorithmicMedia",
+    "compositeSynthetic",
+  ]) {
+    for (const prefix of [root, "https" + root.slice(4), "digsrctype:", ""])
+      assert.deepEqual(aiMetadata({ [key]: prefix + code }), [key]);
+  }
+  const earlier = sourceHistory(
+    { "CBOR:Actions": [{ digitalSourceType: root + ai }] },
+    "render",
+  );
+  const action = {
+    Action: "edited",
+    SoftwareAgent: "Reframe",
+    Parameters: earlier.args[0].split("parameters=")[1].slice(0, -1),
+  };
+  const revise = (events) =>
+    sourceHistory({ [history]: events }, "metadata", true);
+  assert(revise([action]).hasAI);
+  assert.match(revise([action]).args[0], /History=\{.*unsigned/);
+  assert(!revise([action, { SoftwareAgent: "Other" }]).hasAI);
+  assert(
+    !revise([
+      {
+        ...action,
+        Parameters: action.Parameters + " Source type digitalCapture.",
+      },
+    ]).hasAI,
+  );
+  for (const hint of ["aiinfo", "generative"]) {
+    const tagged = { ["XMP:" + hint]: "example" };
+    assert.match(
+      sourceHistory(tagged, "render").args[0],
+      /AI editing information/,
+    );
+    assert.doesNotMatch(
+      sourceHistory(tagged, "render", true).args[0],
+      /AI editing information/,
+    );
+  }
+  const record = sourceHistory(
+    { "CBOR:Actions": [{ digitalSourceType: root + ai }] },
+    "render",
+    true,
+  );
+  assert(!record.args.join(" ").includes(ai));
+  fc.assert(
+    fc.property(fc.string(), (value) => {
+      const tags = {
+        [key]: root + "digitalCapture",
+        "XMP-dc:Description": value,
+        "XMP-dc:Title": value,
+      };
+      assert.deepEqual(aiMetadata(tags), []);
+      assert.deepEqual(
+        sourceHistory(tags, "render", true).args,
+        sourceHistory(tags, "render").args,
+      );
+    }),
+  );
+});
 
 test("source history preserves readable codes without passing private text as a tool argument", () => {
   assert(!hasSourceDetails({ tags: { Model: "Studio" } }));

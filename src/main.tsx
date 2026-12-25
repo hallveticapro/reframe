@@ -208,6 +208,7 @@ function App() {
             )}
             <Export
               row={row}
+              removeAI={s.policy.removeAI}
               busy={busy}
               mode={mode}
               prefs={prefs}

@@ -255,6 +255,7 @@ export function useWorkspace() {
       metadata.descriptive !== policy.descriptive;
     const affects = (r: Row) =>
       toolsChanged ||
+      metadata.removeAI !== policy.removeAI ||
       (renderChanged && scalable(mode)) ||
       (sourceChanged && restores(mode) && !!r.originalId);
     if (!busy && rows.some(affects)) {

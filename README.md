@@ -66,7 +66,7 @@ Use **O** to choose photos, **M** for metadata, **←** and **→** to move thro
 | **Clean only** | You want a copy with fewer personal details | Remove supported location, owner and device fields while checking the encoded image data. |
 | **Inspect** | You want to see what's in a file | Compare details locally and optionally download a private JSON report. |
 
-**An unpaired 1× copy in Finish is byte-for-byte unchanged.** It keeps any GPS data already present. Use Clean only to remove existing location fields. Review mixed 1× batches before saving.
+**An unpaired 1× copy in Finish is byte-for-byte unchanged by default.** It keeps any GPS data already present. Use Clean only to remove existing location fields. Review mixed 1× batches before saving.
 
 ## Formats and limits
 
@@ -82,13 +82,17 @@ Inputs are limited to 60 megapixels. Browser memory, texture size and canvas lim
 
 - **Color and transparency.** Use 1× in Finish to keep the existing image encoding and profile. Rendering produces 8-bit SDR and can change wide color or HDR. Choose PNG for transparent photos. JPEG has no alpha channel.
 - **Camera data.** Supported fields include the capture date, offset, fractional seconds, camera, lens, exposure, ISO, white balance, flash, GPS and compatible EXIF, IPTC and XMP credit fields. Opaque manufacturer data, stale thumbnails and editing history are excluded from the donor. Device identifiers require a separate opt-in.
-- **Source history.** Photos with Content Credentials process normally. The original keeps its credentials. A changed export is a separate file. Reframe preserves recognized digital source labels and never applies the source signature to a changed photo. A capture date cannot establish authenticity.
+- **Source history.** Photos with Content Credentials process normally. The original keeps its credentials. A changed export is a separate file. Reframe preserves recognized digital source labels by default and never applies the source signature to a changed photo. A capture date cannot establish authenticity.
 
 See the [capture rules](ARCHITECTURE.md#capture-policy-v2), [source handling](ARCHITECTURE.md#provenance-boundary) and [reference comparisons](docs/REFERENCE_IMPLEMENTATIONS.md) for exact boundaries.
 
 ## Privacy
 
 Your photos, filenames and camera data stay in the tab while you work. Reframe has no photo upload endpoint, account, ad scripts or analytics. Closing or reloading the tab ends the workspace. Downloads stay wherever you saved them.
+
+**Settings → For this session → Remove embedded AI metadata** is off by default. Turn it on to omit supported AI source labels, prompt details and generator fields from photo exports, including unpaired 1× copies. It applies to the whole batch. The switch resets on reload. Changing it clears previous results from the active batch so they can be processed again. Previously downloaded files, originals and private JSON reports stay untouched.
+
+This setting only affects [recognized embedded fields](ARCHITECTURE.md#provenance-boundary). Watermarks, online records, proprietary tags and free text may remain. It cannot establish authenticity. Use Clean only for GPS and device details.
 
 Changed preferences go into this browser's local storage. **Settings → Reset defaults** clears them. Cloudflare Pages serves static assets and can see ordinary web request information. The badges above are part of this repository page only. The app loads its fonts, scripts and illustrations from its own origin.
 

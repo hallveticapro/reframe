@@ -1,8 +1,8 @@
 # Requirements and verification
 
-[PRD.md](../PRD.md) is unchanged. This matrix uses its sections and acceptance IDs. The owner’s subsequent request makes **1× in Finish** a metadata-only operation. The supplied brief also requires preservation of disclosures and signed content. Those instructions take precedence over the earlier shader-at-1× and destructive cleanup behaviors. See [reference findings](REFERENCE_IMPLEMENTATIONS.md), [architecture](../ARCHITECTURE.md) and the [verified rollout and remaining checks](DEPLOYMENT.md).
+[PRD.md](../PRD.md) is unchanged. This matrix uses its sections and acceptance IDs. The owner’s subsequent request makes **1× in Finish** a metadata-only operation. The owner subsequently authorized optional removal of recognized embedded AI fields from exported copies. Disclosure preservation remains the default. Source files remain intact. Those instructions take precedence over the earlier shader-at-1× and destructive cleanup behaviors. See [reference findings](REFERENCE_IMPLEMENTATIONS.md), [architecture](../ARCHITECTURE.md) and the [verified rollout and remaining checks](DEPLOYMENT.md).
 
-## 2.1.2 acceptance matrix
+## 2.2.0 acceptance matrix
 
 The public browser app supersedes the original server deployment. Photo processing, verification and downloads run on the visitor's device. The current release uses public Cloudflare Pages for static files. For timing, screenshots, test conditions and limitations see the [engineering report](ENGINEERING_REPORT.md). The [release record](DEPLOYMENT.md) distinguishes live checks from local ones.
 
@@ -23,6 +23,7 @@ Source paths below are relative to [src](../src/), test names to [tests](../test
 | C02 | JPEG segments, dimensions, tables and encoded scan data | `core.mjs`, `containers.mjs`, `keep-size.mjs` and `transfer.mjs` cover JP APP11 detection, truncated segments, progressive scans and profile retention. Post-scan data is kept in the checked payload. |
 | C03 | RIFF/WebP layout, provenance records and alpha | `core.mjs` and `containers.mjs` exercise padding, bounds and repeated records. `keep-size.mjs` and `provenance.mjs` verify WebP pixels and declared source type. |
 | C04 | Read by byte signature, enforce size limits and verify output | `core.mjs`, `containers.mjs`, `workspace.mjs` and `transfer.mjs` check malformed data, mismatched extensions, unchanged copies and repeat cleanup. |
+| C05, U01 | Session-only AI metadata option in `Header.tsx`, `useWorkspace.ts`, `processing.ts` and the metadata worker | `capture.mjs` checks the source type allowlist, history boundaries and unrelated tags. `provenance.mjs` exercises the accessible disclosure, default preservation, switching after export, JPEG and PNG image bytes, retained camera data, 1×, rendering, GPS independence, readback and reset on reload. Pixel watermarks and arbitrary custom fields remain outside this option. |
 | C05 | `provenance.ts`, `metadataWorker.ts`, `processing.ts` | `provenance.mjs` verifies direct processing without a protection prompt, unchanged source bytes, editable labels and distinct unsigned derivatives. Credential stripping and invented removal counts are outside the product. Detection cannot authenticate a photo. |
 | M01 | `capture.ts` and `fields.json` | `transfer.mjs`, `keep-size.mjs` and `pair.mjs` exercise orientations 1–8, daylight-saving time, offsets, subseconds, the equator, southern and western coordinates and negative altitude. |
 | M02 | Policy-controlled field mapping and readback | `capture.mjs`, `privacy.mjs`, `repeat.mjs` and `transfer.mjs` cover identifiers, residual location, Unicode credit, aliases and conflicting timestamps. Opaque maker data and old previews are excluded from restoration. |
@@ -32,7 +33,7 @@ Source paths below are relative to [src](../src/), test names to [tests](../test
 | D02 | Size and time limits, worker teardown, path-safe names and privacy checks | Supersedes host file and API tests. `resilience.mjs`, `imports.mjs`, `progress.mjs`, `privacy.mjs` and `core.mjs` cover cancellation, cleanup, errors, object URL lifecycle, private data and name safety. No upload handler exists. |
 | U01 | Workspace, viewer, preferences and static guides | `viewer.mjs`, `mobile.mjs`, `theme.mjs`, `keyboard.mjs`, `pages.mjs` and `accessibility.mjs` check the main user journeys. [Screenshots](WORKSPACE.md). Physical iPhone, VoiceOver and Apple Photos testing remain open. |
 
-## 2.1.2 regression coverage
+## 2.2.0 regression coverage
 
 A 4032 × 3024 test edit with a separate HEIC original exceeded the desktop budget at 3×. Chromium's software renderer reported an 8192-pixel maximum dimension but allocated only 6651 × 4988 for a requested 8064 × 6048. Reframe stopped without saving and offered 1.5×. After selection, the 6048 × 4536 PNG decoded successfully with the expected original camera and GPS. The coarse-pointer test proposed 1× and kept the JPEG at 4032 × 3024. Both inputs retained their hashes. This is one device profile. Other browsers can allocate different surfaces.
 

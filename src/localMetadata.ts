@@ -7,7 +7,7 @@ type Operation =
   | { original: Blob; target?: never; policy?: never; edit?: never }
   | { original?: Blob; target: Blob; policy: Policy; edit?: Blob };
 export type MetadataJob = Operation & { engine: Blob };
-export type Output = { file: Blob; report?: Report };
+export type Output = { file: Blob; report?: Report; unchanged?: boolean };
 let engine: Blob | undefined;
 const size = Number(import.meta.env.METADATA_ENGINE_BYTES);
 

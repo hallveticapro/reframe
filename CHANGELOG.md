@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0
+
+- Added **Remove embedded AI metadata** in Settings. It applies to photo exports for this session and starts off. The switch explains what can remain, including pixel watermarks. Existing photos and private JSON reports stay untouched.
+- Added export checks for supported AI fields, including when copying camera metadata at 1×. Unpaired copies keep any existing GPS.
+
 ## 2.1.2
 
 - Open About Reframe from the header to find Buy Me a Coffee, GitHub, Threads, Instagram and TikTok. Donate is also available in the workspace and guide footers. All icons load locally. Following a link leaves the photo session open.

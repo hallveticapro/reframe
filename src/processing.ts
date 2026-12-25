@@ -95,14 +95,16 @@ export async function finish(
     clean = mode === "Clean";
   const source = restores(mode) ? original : undefined;
   const edit = renderPhoto && hasSourceDetails(row) ? row.file : undefined;
-  const rewrite = clean || !!source || !!edit;
+  const rewrite =
+    clean || !!source || !!edit || (!renderPhoto && policy.removeAI);
   const cached = renderPhoto ? reusablePixels(row.file, prefs) : undefined;
   const base = renderPhoto ? (cached?.blob ?? row.local) : undefined;
   const checked = rewrite && cached?.scan;
   const plan: Step[] = [];
   if (renderPhoto && !base) plan.push("render", "encode");
   if (renderPhoto && rewrite && !checked) plan.push("check");
-  if (rewrite) plan.push("read", clean ? "clean" : "copy");
+  if (rewrite)
+    plan.push("read", clean || (!source && policy.removeAI) ? "clean" : "copy");
   plan.push("verify");
   const progress: Progress = (activity) => {
     if (!signal.aborted) update({ ...activity, plan });
@@ -173,8 +175,10 @@ export async function finish(
     report = reply.report;
     if (!report && (source || clean))
       throw Error("The metadata couldn’t be verified.");
-    blob = reply.file.slice(0, reply.file.size, type);
-    scan = await verify(blob, w, h, signal, true);
+    if (!reply.unchanged) {
+      blob = reply.file.slice(0, reply.file.size, type);
+      scan = await verify(blob, w, h, signal, true);
+    }
     if (scan.format !== ext)
       throw Error(
         "The format changed during metadata transfer. No file was saved.",

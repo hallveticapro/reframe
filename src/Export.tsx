@@ -31,6 +31,7 @@ import { Select } from "./ui";
 
 type ExportProps = {
   row?: Row;
+  removeAI: boolean;
   busy: boolean;
   mode: Mode;
   prefs: Preferences;
@@ -49,6 +50,7 @@ const formatOptions = {
 
 function ExportSettings({
   row,
+  removeAI,
   mode,
   prefs,
   change,
@@ -215,8 +217,10 @@ function ExportSettings({
               <strong>
                 Keep edit size{row?.format ? " · " + fileType(row) : ""}
               </strong>
-              Copy metadata without resizing or re-encoding the edit. Unpaired
-              files stay unchanged.
+              Copy metadata without resizing or re-encoding the edit.{" "}
+              {removeAI
+                ? "AI metadata cleanup also applies to unpaired edits."
+                : "Unpaired files stay unchanged."}
             </span>
           </p>
         </div>
@@ -274,7 +278,10 @@ function ExportSettings({
               </p>
               <p>
                 Rendering creates an 8-bit SDR copy. HDR, wide color and some
-                metadata may be lost. Reframe keeps recognized source labels.
+                metadata may be lost.{" "}
+                {removeAI
+                  ? "AI metadata removal is on."
+                  : "Reframe keeps recognized source labels."}
               </p>
               {w && h && (
                 <p>
@@ -346,8 +353,11 @@ export function Export(props: ExportProps) {
                   ? "Privacy cleanup verified"
                   : result.rendered
                     ? "Image verified on this device"
-                    : "Original pixels and metadata kept"}
+                    : props.removeAI
+                      ? "Pixels unchanged"
+                      : "Original pixels and metadata kept"}
             </p>
+            {props.removeAI && <p>Checked for supported AI metadata</p>}
             {result.report?.status === "partial" && (
               <p className="warning">{reviewMessage(result.report)}</p>
             )}
@@ -395,6 +405,12 @@ export function Export(props: ExportProps) {
             </h2>
           )}
           <ExportSettings {...props} />
+          {props.removeAI && mode !== "Inspect" && (
+            <p className="note">
+              <Info />
+              Embedded AI metadata removal is on for this session.
+            </p>
+          )}
         </>
       )}
     </section>

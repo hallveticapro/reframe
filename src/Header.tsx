@@ -197,6 +197,13 @@ export function Settings({
       <section className="options">
         <h3>For this session</h3>
         <Toggle
+          label="Remove embedded AI metadata"
+          detail="Removes recognized AI labels, prompts and generator fields from exported photos only. Watermarks and signals in pixels can remain. This doesn’t prove how a photo was made."
+          checked={policy.removeAI}
+          disabled={busy}
+          onChange={(removeAI) => setPolicy({ ...policy, removeAI })}
+        />
+        <Toggle
           label="Credits and descriptions"
           detail="Include photographer, rights, captions and keywords. Text can reveal a location."
           checked={policy.descriptive}
@@ -292,7 +299,8 @@ export function Help({ onClose }: { onClose: () => void }) {
         <p>
           Choose 1× to keep the edit’s format, dimensions and pixels. Pair an
           original, check the location setting, then tap Copy metadata &amp;
-          download. Without an original, 1× saves an unchanged copy.
+          download. Without an original, 1× saves an unchanged copy unless you
+          enable AI metadata removal in Settings.
         </p>
         <h3>Finish a batch</h3>
         <p>

@@ -64,7 +64,11 @@ function processingLabel(s: Workspace, confirm: boolean, retry: boolean) {
   if (s.row?.local) return "Retry restoration";
   if (retry) return "Try again";
   if (s.mode === "Finish" && s.prefs.scale === 1)
-    return s.original ? "Copy metadata & download" : "Save unchanged copy";
+    return s.original
+      ? "Copy metadata & download"
+      : s.policy.removeAI
+        ? "Clean & download"
+        : "Save unchanged copy";
   if (s.mode === "Clean") return "Clean & download";
   if (s.mode === "Restore") return "Restore & download";
   return s.mode === "Finish" && s.original
@@ -80,7 +84,9 @@ function batchDescription(s: Workspace, r: Row) {
     if (r.result.mode === "Clean") return "Cleaned";
     return r.result.rendered
       ? "Upscaled only"
-      : "Unchanged copy · keeps any GPS";
+      : s.policy.removeAI
+        ? "AI metadata checked · keeps any GPS"
+        : "Unchanged copy · keeps any GPS";
   }
   if (r.problem || r.error) return r.problem || r.error;
   if (s.mode === "Clean" || s.mode === "Upscale") return "";
@@ -246,7 +252,9 @@ export function Actions({
                     ? " unpaired copy keeps"
                     : " unpaired copies keep")
                 : "This copy keeps"}{" "}
-              all metadata, including any GPS.
+              {s.policy.removeAI
+                ? "any GPS. Only supported AI metadata is removed."
+                : "all metadata, including any GPS."}
             </p>
           )}
           {mobile && row?.error && !overLimit && (
@@ -369,7 +377,13 @@ export function BatchReview({
     );
   return (
     <Dialog
-      title={confirm ? "Review unchanged copies" : "Review batch"}
+      title={
+        confirm
+          ? s.policy.removeAI
+            ? "Review unpaired copies"
+            : "Review unchanged copies"
+          : "Review batch"
+      }
       onClose={onClose}
     >
       <div className="prose">
@@ -383,7 +397,9 @@ export function BatchReview({
             {copies === 1
               ? "One unpaired photo will keep"
               : "These " + copies + " unpaired photos will keep"}{" "}
-            all existing metadata, including any GPS, even with location off.
+            {s.policy.removeAI
+              ? "any GPS, even with location off. Only supported AI metadata is removed."
+              : "all existing metadata, including any GPS, even with location off."}{" "}
             Select a photo to pair it or remove it from the batch.
           </p>
         )}
@@ -479,7 +495,9 @@ export function BatchReview({
               }}
               disabled={s.busy || !s.canRun}
             >
-              Include unchanged copies
+              {s.policy.removeAI
+                ? "Include unpaired copies"
+                : "Include unchanged copies"}
             </button>
           </>
         ) : (

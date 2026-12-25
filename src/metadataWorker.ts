@@ -2,7 +2,7 @@ import { MemoryFileSystem, ZeroPerl } from "@6over3/zeroperl-ts";
 import script from "exiftool-vendored.pl/bin/exiftool?raw";
 import { fileTags, metadataLimit, transfer } from "./capture";
 import fields from "./fields.json";
-import { sourceHistory } from "./provenance";
+import { aiMetadata, onlyReframeAINotes, sourceHistory } from "./provenance";
 import { editLimitMiB, MiB } from "./model";
 import { inspect, samePayload } from "./parse";
 import type { MetadataJob, Output } from "./localMetadata";
@@ -127,18 +127,27 @@ async function processFile({
       ? transfer(original ? records[1] : {}, policy, facts.format)
       : undefined;
   const provenance = edit
-    ? sourceHistory(records.at(-1)!, "render")
-    : facts.containers
-      ? sourceHistory(before, "metadata")
+    ? sourceHistory(records.at(-1)!, "render", policy.removeAI)
+    : facts.containers || (policy.removeAI && onlyReframeAINotes(before))
+      ? sourceHistory(before, "metadata", policy.removeAI)
       : undefined;
-  const args = [...(capture?.args ?? []), ...(provenance?.args ?? [])];
+  const removed = policy.removeAI ? aiMetadata(before) : [];
+  if (!capture && !edit && !removed.length && !provenance?.hasAI) {
+    stage("verify");
+    return { file: target, unchanged: true };
+  }
+  const args = [
+    ...removed.map((key) => "-" + key + "="),
+    ...(capture?.args ?? []),
+    ...(provenance?.args ?? []),
+  ];
   if (facts.format === "png" && !facts.trailingChunks) args.unshift("-fast1");
   if (original)
     args.push(
       "-ExifIFD:ExifImageWidth=" + facts.w,
       "-ExifIFD:ExifImageHeight=" + facts.h,
     );
-  stage(policy.clean ? "clean" : "copy");
+  stage(policy.clean || (!original && policy.removeAI) ? "clean" : "copy");
   binary = [];
   await run(["-n", ...args, "-o", "-", path]);
   stage("verify");
@@ -172,6 +181,8 @@ async function processFile({
   )
     throw Error("Image data or orientation changed. No file was saved.");
   provenance?.verify(after);
+  if (policy.removeAI && aiMetadata(after).length)
+    throw Error("Some supported AI metadata remains. No file was saved.");
   return { file: result, report: capture?.report(before, after, warning) };
 }
 onmessage = async ({ data }) => {
