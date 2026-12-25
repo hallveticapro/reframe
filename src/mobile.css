@@ -135,7 +135,7 @@
   .header-inner {
     gap: 16px;
   }
-  nav {
+  .tools-nav {
     gap: 8px;
   }
   .original-drop {
@@ -234,12 +234,12 @@
     width: 31px;
     height: 31px;
   }
-  nav::before,
-  nav .menu-toggle > svg:first-child,
+  .tools-nav::before,
+  .tools-nav .menu-toggle > svg:first-child,
   .settings-button span {
     display: none;
   }
-  nav .menu-toggle {
+  .tools-nav .menu-toggle {
     padding: 0 6px;
     gap: 3px;
   }
@@ -255,10 +255,10 @@
     min-width: 44px;
     color: var(--muted);
   }
-  nav .popover {
+  .tools-nav .popover {
     position: static;
   }
-  nav .menu.left {
+  .tools-nav .menu.left {
     left: var(--gutter);
     right: var(--gutter);
     width: auto;
@@ -437,7 +437,8 @@
   .view-tools .current-size {
     font-size: 0.75rem;
     padding-left: 5px;
-    max-width: calc(100% - 227px);
+    max-width: 100%;
+    padding-block: 5px;
     line-height: 1.25;
   }
   .batch {
@@ -524,7 +525,7 @@
   .header-actions .icon-button:first-child {
     display: none;
   }
-  nav .menu button.compact-help {
+  .tools-nav .menu button.compact-help {
     display: flex;
   }
   .choose-actions button.choose,
@@ -548,8 +549,10 @@
     padding: 10px 8px;
   }
   .scales {
-    grid-template-columns: repeat(4, minmax(44px, 1fr)) 64px;
     gap: 3px;
+  }
+  .scales button:last-child {
+    flex-basis: 64px;
   }
   .meta-filter button {
     font-size: var(--xs);

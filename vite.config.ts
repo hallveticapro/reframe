@@ -1,7 +1,18 @@
 import { statSync } from "node:fs";
 import { defineConfig } from "vite";
+import { documentHtml, guides } from "./site/document.tsx";
 
 export default defineConfig({
+  build: { rolldownOptions: { input: ["index.html", "404.html", ...guides] } },
+  plugins: [
+    {
+      name: "reframe-pages",
+      transformIndexHtml: {
+        order: "pre",
+        handler: (html, ctx) => documentHtml(html, ctx.path),
+      },
+    },
+  ],
   define: {
     "import.meta.env.METADATA_ENGINE_BYTES": statSync(
       new URL(import.meta.resolve("@6over3/zeroperl-ts/zeroperl.wasm")),

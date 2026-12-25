@@ -199,11 +199,13 @@ button.original-drop:not(:disabled):hover {
   color: var(--warning);
 }
 .scales {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(44px, 1fr)) minmax(73px, 1.35fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 5px;
 }
 .scales button {
+  flex: 1 0 44px;
+  min-width: max-content;
   padding: 0 4px;
   background: var(--surface);
   border-color: var(--border);
@@ -212,6 +214,7 @@ button.original-drop:not(:disabled):hover {
   border-radius: 10px;
 }
 .scales button:last-child {
+  flex: 1.35 0 73px;
   font-size: var(--sm);
 }
 .scales button[aria-pressed="true"],
@@ -223,6 +226,16 @@ button.original-drop:not(:disabled):hover {
 }
 .format-control {
   margin: 20px 0 6px;
+}
+.format-control .select-wrap,
+.setting .select-wrap {
+  max-width: 100%;
+}
+.format-control .select-wrap {
+  min-width: min(100%, 8em + 56px);
+}
+.setting .select-wrap {
+  min-width: min(100%, 5em + 44px);
 }
 .format-control select {
   min-width: 185px;

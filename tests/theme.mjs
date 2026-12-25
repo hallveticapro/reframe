@@ -74,6 +74,19 @@ try {
     await clearance("Theme");
     await button("Done").click();
   }
+  for (const width of [320, 390, 1366]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(
+      () => (document.documentElement.style.fontSize = "200%"),
+    );
+    await clearance("Output format");
+    await button("Settings").click();
+    await clearance("Theme");
+    await button("Done").click();
+  }
+  await page.evaluate(() =>
+    document.documentElement.style.removeProperty("font-size"),
+  );
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.waitForSelector("[data-theme=Light]");
   await page.waitForFunction(

@@ -5,6 +5,8 @@ writeFileSync(
   "dist/licenses.txt",
   readFileSync("LICENSE", "utf8") +
     "\n" +
+    readFileSync("NOTICE.md", "utf8") +
+    "\n" +
     readFileSync("THIRD_PARTY_NOTICES.md", "utf8"),
 );
 const files = readdirSync("dist", { recursive: true }).filter((name) =>
@@ -17,8 +19,31 @@ for (const name of files) {
   );
   assert.match(
     name,
-    /^(?:assets\/[\w.-]+\.(?:js|css|woff2|wasm)|samples\/[\w-]+\.jpg|404\.html|index\.html|[\w-]+\.(?:svg|png|webmanifest|txt)|_headers)$/,
+    /^(?:assets\/[\w.-]+\.(?:js|css|woff2|wasm)|samples\/[\w-]+\.jpg|404\.html|sitemap\.xml|(?:(?:about|faq|privacy|terms)\/)?index\.html|[\w-]+\.(?:svg|png|webmanifest|txt)|_headers)$/,
   );
+}
+const sitemap = readFileSync("dist/sitemap.xml", "utf8");
+for (const path of ["", "about/", "faq/", "privacy/", "terms/"]) {
+  const html = readFileSync("dist/" + path + "index.html", "utf8");
+  const url = "https://reframe.ahall.dev/" + path;
+  assert.ok(html.includes('<link rel="canonical" href="' + url + '"'), path);
+  assert.ok(sitemap.includes("<loc>" + url + "</loc>"), path);
+  assert.match(
+    html,
+    /<meta property="og:image" content="https:\/\/reframe\.ahall\.dev\/reframe-social\.png"/,
+  );
+}
+for (const [name, w, h] of [
+  ["icon-192", 192, 192],
+  ["icon-512", 512, 512],
+  ["apple-touch-icon", 180, 180],
+  ["reframe-social", 1734, 907],
+  ["about-prints", 1122, 1402],
+]) {
+  const png = readFileSync("dist/" + name + ".png");
+  assert.equal(png.toString("hex", 0, 8), "89504e470d0a1a0a");
+  assert.equal(png.readUInt32BE(16), w);
+  assert.equal(png.readUInt32BE(20), h);
 }
 const modules = files.filter((name) => name.endsWith(".wasm"));
 assert.equal(modules.length, 1);

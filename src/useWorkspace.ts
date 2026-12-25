@@ -13,7 +13,6 @@ import {
   empty,
   invalidate,
   pair,
-  preferences,
   protectedContent,
   removePhoto,
   removePhotos,
@@ -27,6 +26,7 @@ import {
   type Preferences,
   type Row,
 } from "./model";
+import { applyTheme, initialPrefs, isDark, systemTheme } from "./theme";
 import { scaleLimit } from "./engine";
 import { readPhoto } from "./photos";
 import { archive, describeError, finish, save, snapshot } from "./processing";
@@ -72,33 +72,19 @@ type Recovery = {
   settings?: boolean;
   previous?: Recovery;
 };
-function initialPrefs() {
-  try {
-    return preferences(localStorage.getItem("reframe"));
-  } catch {
-    return defaults;
-  }
-}
 function useTheme(prefs: Preferences) {
-  const [systemDark, setSystemDark] = useState(
-    () => matchMedia("(prefers-color-scheme: dark)").matches,
-  );
-  const dark =
-    prefs.theme === "Dark" || (prefs.theme === "System" && systemDark);
+  const [systemDark, setSystemDark] = useState(systemTheme.matches);
+  const dark = isDark(prefs.theme, systemDark);
   useEffect(() => {
-    const media = matchMedia("(prefers-color-scheme: dark)");
-    const changed = () => setSystemDark(media.matches);
-    media.addEventListener("change", changed);
-    return () => media.removeEventListener("change", changed);
+    const changed = () => setSystemDark(systemTheme.matches);
+    systemTheme.addEventListener("change", changed);
+    return () => systemTheme.removeEventListener("change", changed);
   }, []);
   useLayoutEffect(() => {
     try {
       localStorage.setItem("reframe", JSON.stringify(prefs));
     } catch {}
-    document.documentElement.dataset.theme = dark ? "Dark" : "Light";
-    document
-      .querySelector("meta[name=theme-color]")
-      ?.setAttribute("content", dark ? "#0d0b14" : "#f6f7f4");
+    applyTheme(dark);
   }, [dark, prefs]);
   return dark;
 }

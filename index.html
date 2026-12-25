@@ -6,19 +6,22 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <title>Reframe · Photo finishing</title>
-    <meta name="theme-color" content="#f6f7f4" />
-    <meta
-      name="description"
-      content="Finish edited photos, restore original capture details and compare results in your private workspace."
-    />
-    <link rel="icon" href="/icon.svg" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
   </head>
   <body>
+    <noscript>
+      <main class="shell">
+        <h1>Reframe</h1>
+        <p>
+          Enable JavaScript to work on photos in your browser. You can still
+          read the <a href="/faq/">FAQ</a>,
+          <a href="/privacy/">privacy policy</a> and
+          <a href="/terms/">terms</a>, or learn
+          <a href="/about/">about Reframe</a>.
+        </p>
+      </main>
+    </noscript>
     <div id="root"></div>
-    <footer id="dock"></footer>
+    <div id="dock" role="region" aria-label="Photo actions"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

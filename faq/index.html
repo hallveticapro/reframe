@@ -1,0 +1,168 @@
+<article class="story faq">
+  <h1>Frequently asked questions</h1>
+  <p class="lead">
+    How to keep a capture date, make a bigger copy and check what’s going out
+    with a photo.
+  </p>
+  <h2>Finishing a photo</h2>
+  <details open>
+    <summary>Can I just copy the camera details?</summary>
+    <p>
+      Yes. Add your edit and its original, choose <strong>1×</strong> in Finish
+      photos and check the location switch. The edit keeps its pixels,
+      dimensions and file type. You can also use
+      <strong>Tools → Restore only</strong> if you want Reframe to skip edits
+      that don’t have a match.
+    </p>
+    <p>
+      If you choose 1× in Finish photos without an original, you get an
+      unchanged copy, including any GPS already in it.
+    </p>
+  </details>
+  <details>
+    <summary>Which files can I use? What about iPhone HEIC?</summary>
+    <p>
+      Use a JPEG, PNG or WebP for the picture you want to finish. Your camera
+      original can be any of those, plus HEIC, HEIF or TIFF. An iPhone HEIC can
+      supply the details even when your browser can’t preview its picture.
+    </p>
+    <p>
+      If details seem to be missing, try choosing the unmodified original from
+      Files. Some sharing apps remove the date or location before the photo
+      reaches your browser.
+    </p>
+  </details>
+  <details>
+    <summary>Does it matter which photo I add first?</summary>
+    <p>
+      No. You can start with the original and check its camera details right
+      away. Reframe uses the edited photo for the image and reads the original
+      for details like the lens and capture time. An original is optional if you
+      only want a larger copy.
+    </p>
+  </details>
+  <details>
+    <summary>How do I match a batch?</summary>
+    <p>
+      Select several edits and their originals. Names like
+      <strong>IMG_0412.HEIC</strong> and
+      <strong>IMG_0412_edited.jpg</strong> help Reframe match them. Use
+      <strong>Review batch</strong> to find unpaired edits or problems. Check
+      suggested matches before you accept them. You can save one finished photo
+      or get the finished set as a ZIP.
+    </p>
+  </details>
+  <details>
+    <summary>What does 3× mean?</summary>
+    <p>
+      A 1,000 by 800 photo becomes 3,000 by 2,400. That’s nine times as many
+      pixels. Fine edges may look clearer, but the tool can’t recover detail
+      your camera never captured. Try the comparison slider at actual size
+      before sharing.
+    </p>
+  </details>
+  <details>
+    <summary>Why is the date in Files still today?</summary>
+    <p>
+      Files can show when you downloaded the copy. The camera’s capture date
+      lives inside the photo. Check <strong>Metadata</strong> to see what was
+      restored. Photo libraries decide how to sort their own imports.
+    </p>
+  </details>
+
+  <h2>Privacy and sharing</h2>
+  <details>
+    <summary>Where do my photos go?</summary>
+    <p>
+      They stay in your browser until you save or share a copy. Reframe has no
+      upload service, photo history or account. Save your work before you close
+      the tab. Read the <a href="/privacy/">privacy policy</a> for what your
+      browser remembers.
+    </p>
+  </details>
+  <details>
+    <summary>Can I leave out the location?</summary>
+    <p>
+      Yes. <strong>Include location</strong> starts on for paired photos. Turn
+      it off before processing to leave out the GPS coordinates. To remove
+      common location and device fields from an existing photo, choose
+      <strong>Tools → Clean only</strong>. An unpaired 1× copy keeps what’s
+      already there.
+    </p>
+    <p>
+      Captions, landmarks and private JSON reports can still give a place away.
+      Check what you’re sharing.
+    </p>
+  </details>
+  <details>
+    <summary>Will this make an edit look like a camera original?</summary>
+    <p>
+      No. The date, camera and exposure describe the original capture. They
+      don’t prove what happened after it. Reframe won’t sign an image or remove
+      a watermark. When it recognizes a protected record or disclosure, it
+      limits what you can change.
+    </p>
+  </details>
+  <details>
+    <summary>How do I save a finished photo on my phone?</summary>
+    <p>
+      Use <strong>Save image</strong> for a file. When your device offers
+      <strong>Share</strong>, you can send the finished copy to Photos or
+      another app. Keep your original safe, especially if you’re sharing a
+      cleaned copy.
+    </p>
+  </details>
+
+  <h2>Behind the scenes</h2>
+  <details>
+    <summary>What’s Reframe built with?</summary>
+    <p>
+      React and TypeScript run the interface. Vite bundles the app into static
+      files that Cloudflare Pages delivers. Your browser’s graphics engine uses
+      WebGL and seven Anime4K.js shader passes to enlarge the edit. These are
+      small image filters that run on your device.
+    </p>
+    <p>
+      For a quick peek at camera details, Reframe uses exifr. For a full
+      transfer or cleanup it runs ExifTool in the browser with ZeroPerl and
+      WebAssembly. A web worker is a helper running in your browser so you can
+      still use the page while it works. You can
+      <a href="https://github.com/hallveticapro/reframe"
+        >explore the source on GitHub</a
+      >.
+    </p>
+  </details>
+  <details>
+    <summary>Why does the first transfer take longer?</summary>
+    <p>
+      Your browser downloads the metadata tools the first time you need them.
+      The progress display shows the current step, including the download. The
+      tools are reused in this tab. Your photo doesn’t travel with the request.
+    </p>
+  </details>
+  <details>
+    <summary>Can I stop partway through?</summary>
+    <p>
+      Yes. Use the stop or cancel control next to progress, or press Escape
+      while processing. You can still save completed photos and try the
+      remaining ones again.
+    </p>
+  </details>
+  <details>
+    <summary>What if my photo is too big or WebGL is unavailable?</summary>
+    <p>
+      Try a smaller scale or close other tabs to free memory. A phone can run
+      out of room even with a relatively small file. Reframe checks file size,
+      dimensions and device limits. A 1× metadata transfer in Finish photos
+      doesn’t need WebGL.
+    </p>
+  </details>
+  <details>
+    <summary>Will the colors and transparency stay the same?</summary>
+    <p>
+      Use 1× in Finish photos to keep the edit’s encoded image. Upscaling uses
+      standard 8-bit color, so wide color or HDR can change. PNG is the safest
+      choice if you have a transparent background. JPEG can’t keep transparency.
+    </p>
+  </details>
+</article>

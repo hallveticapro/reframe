@@ -22,6 +22,7 @@ import {
   type Mode,
   type Preferences,
 } from "./model";
+import { Brand } from "./Site";
 import { Dialog, IconButton, Popover, Select, Toggle } from "./ui";
 
 const icons: Record<Mode, LucideIcon> = {
@@ -59,21 +60,8 @@ export function Header({
   return (
     <header className="site-header">
       <div className="shell header-inner">
-        <div className="brand">
-          <svg width="35" height="35" aria-hidden="true" viewBox="0 0 48 48">
-            <rect width="48" height="48" rx="13" fill="var(--accent)" />
-            <path
-              d="M10 26V11h15m13 11v15H23M16.5 31.5l15-15m-10 0h10v10"
-              fill="none"
-              stroke="var(--ink)"
-              strokeWidth="4.1"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          Reframe
-        </div>
-        <nav aria-label="Workspace">
+        <Brand />
+        <nav className="tools-nav" aria-label="Workspace">
           <Popover
             label="Tools"
             align="left"
@@ -248,6 +236,12 @@ export function Help({ onClose }: { onClose: () => void }) {
           existing size. Inspect compares files without changing them. For
           missing fields, try the unmodified camera original from Files.
         </p>
+        <p>
+          <a href="/faq/" target="_blank" rel="noopener noreferrer">
+            Read the full FAQ
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        </p>
         <h3>Keyboard shortcuts</h3>
         <dl className="shortcuts">
           {[
@@ -293,7 +287,8 @@ export function Privacy({ onClose }: { onClose: () => void }) {
           What to check before sharing
         </h3>
         <p>
-          Turn off location to exclude structured GPS data. Captions and visible
+          Turn off location when transferring camera details to exclude GPS. An
+          unchanged 1× copy keeps any existing GPS. Captions and visible
           landmarks may still identify a place. A private metadata file can
           include exact coordinates and device identifiers.
         </p>
@@ -301,6 +296,12 @@ export function Privacy({ onClose }: { onClose: () => void }) {
           Keep the camera file. Exports are edits. Reframe leaves detected
           content credentials and disclosures intact by blocking changes to
           those files.
+        </p>
+        <p>
+          <a href="/privacy/" target="_blank" rel="noopener noreferrer">
+            Read the privacy policy
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
         </p>
       </div>
     </Dialog>

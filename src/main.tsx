@@ -6,6 +6,7 @@ import { Export } from "./Export";
 import { Header, Help, Privacy, Settings, type Panel } from "./Header";
 import { Metadata, Snapshot } from "./Metadata";
 import { Original, OriginalLibrary } from "./Original";
+import { SiteFooter } from "./Site";
 import { Stage } from "./Stage";
 import { editedTypes, modes, originalTypes, restores } from "./model";
 import { IconButton } from "./ui";
@@ -242,6 +243,7 @@ function App() {
           </div>
         )}
       </main>
+      <SiteFooter newTab={!!(row || originals.length || s.job || s.recovery)} />
       {(s.message || s.recovery) && (
         <div className="toast" role="status">
           {s.message && <CircleAlert />}

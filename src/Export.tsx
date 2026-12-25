@@ -41,6 +41,12 @@ type ExportProps = {
   inspect: () => void;
 };
 const picks = [1, 2, 3, 4];
+const formatOptions = {
+  "image/png": "PNG · Lossless",
+  "image/jpeg": "JPEG · Photos",
+  "image/webp": "WebP · Small",
+};
+
 function ExportSettings({
   row,
   mode,
@@ -59,11 +65,6 @@ function ExportSettings({
     h = row?.h;
   const scaled = w && h ? dimensions(w, h, prefs.scale) : "";
   const warn = limit < prefs.scale;
-  const formatOptions = {
-    "image/png": "PNG · Lossless",
-    "image/jpeg": "JPEG · Compact",
-    "image/webp": "WebP · Efficient",
-  };
   if (!scalable(mode))
     return (
       <div className="utility-explanation">
