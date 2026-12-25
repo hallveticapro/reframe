@@ -2,7 +2,18 @@
 
 [PRD.md](../PRD.md) is unchanged. This matrix uses its sections and acceptance IDs. The owner’s subsequent request makes **1× in Finish** a metadata-only operation. The supplied brief also requires preservation of disclosures and signed content. Those instructions take precedence over the earlier shader-at-1× and destructive cleanup behaviors. See [reference findings](REFERENCE_IMPLEMENTATIONS.md), [architecture](../ARCHITECTURE.md) and the [verified rollout and remaining checks](DEPLOYMENT.md).
 
-## 1.1.0 acceptance matrix
+## 2.0.0 browser-only release
+
+The owner replaced the Unraid, GHCR, app authentication and server-processing requirements with a public static Pages deployment. The original acceptance IDs below remain the baseline. The following rows supersede server-specific entries and tests. The old code and test evidence remain at tag `v1.1.0`.
+
+| Scope | Current implementation and evidence |
+|---|---|
+| F01–05, U01, B01 and R01–04 | Existing Chromium and WebKit suites run against static files. `tests/resilience.mjs` interrupts the WebAssembly download to verify recovery. `tests/workspace.mjs` limits requests to same-origin static GETs during pairing, download, batch, cleanup and private snapshot operations |
+| C01–05 | Protection checks use `parse.ts`, `model.ts` and a second inspection in `metadataWorker.ts`. `tests/transfer.mjs` verifies byte-identical no-op cleanup, repeat cleanup and unchanged JPEG scans |
+| M01–03 | `src/capture.ts` and `fields.json` implement capture policy. `tests/capture.mjs` covers GPS, aliases, time conflicts and exclusions. `tests/transfer.mjs` checks all orientations and native readback. `tests/keep-size.mjs` verifies HEIC transfers, decoded pixels and profiles in three formats |
+| §§6–8, D01–02 | No image service, uploads, server jobs or temporary host paths remain. Worker isolation, cancellation, file and GPU limits, CSP, build digest checks and public Pages smoke tests replace server controls. See [release record](DEPLOYMENT.md) |
+
+## Historical 1.1.0 acceptance matrix
 
 | Requirement | Implementation | Evidence and limits |
 |---|---|---|

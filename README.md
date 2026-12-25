@@ -1,6 +1,6 @@
 # Reframe
 
-A private photo workspace for finishing edits and restoring camera details. [Open Reframe](https://reframe.ahall.dev) through Cloudflare Access.
+[Open Reframe](https://reframe.ahall.dev) to finish edits and restore camera details. The public site runs entirely in your browser. No account is needed.
 
 ![Dark Reframe workspace with an edited photo and its camera original](docs/evidence/dark-paired.png)
 
@@ -17,71 +17,56 @@ For a batch, select multiple edits and originals. Reframe pairs unique matching 
 
 ### Privacy and limits
 
-Opening, pairing and previewing files stays local. Finishing an edit without an original uses the browser alone. Paired jobs send the output and camera file to the same-origin Unraid service. At 1× that output is the unchanged edit. Clean sends only the target. A private JSON request sends only the selected source. Working files are temporary. Closing the tab discards the workspace, including unsaved results. Save important exports before switching apps on a phone.
+All photo processing happens on this device, including transfers from HEIC, metadata cleanup and private JSON export. Cloudflare Pages delivers static files. The first operation requiring ExifTool loads a 24.2 MiB WebAssembly file before compression. It stays in memory for the tab. Each operation uses a separate worker that is discarded when finished or cancelled. Closing the page clears the workspace. Saved files and preferences remain.
+
+Keep edits under 192 MiB and camera files under 64 MiB. Image dimensions, device memory and browser GPU limits may impose smaller caps. 1× needs no WebGL. A phone may not have enough memory for large photos even within these limits. Keep the originals.
 
 Rendering uses 8-bit SDR canvas output. Wide color, HDR and existing metadata may be lost. JPEG cannot preserve alpha. The download uses the actual encoded format, including browser fallbacks. A restored capture time does not change a download’s filesystem timestamp. Keep both originals. Reframe cannot establish authenticity, verify every disclosure or anonymize free text and landmarks.
 
 ## Development
 
-Use Linux, Node 24, Python 3.13 and ExifTool at `/usr/bin/exiftool`. From the repository root run the following commands.
+Use Node 24 on Linux or macOS. The release build adapts the pinned ZeroPerl browser loader for workers. Use the built site when testing.
+
+```sh
+npm ci
+npm run lint
+npm test
+npm run build
+npm run preview
+```
+
+Open [localhost](http://localhost:8080). Only `dist/` ships. There are no server environment variables, functions, image endpoints or accounts.
+
+## Verification
+
+The browser suites use native ExifTool, Python 3.13 and Pillow as independent fixture and output checks. On Debian install `libimage-exiftool-perl`. Stop the preview first. The static test server applies the same CSP as Pages.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-pip install -r requirements.txt pytest httpx ruff
-npm ci
-npm run build
+pip install -r tests/requirements.txt
 npx playwright install --with-deps chromium webkit
-uvicorn server:app --port 8080 --no-access-log
+python tests/static.py
 ```
 
-Open [localhost](http://localhost:8080). Rebuild after changing the client and restart Uvicorn after changing the server. Activate the same virtual environment in a second shell for browser tests. Only use synthetic fixtures. Generated files go to ignored `artifacts/`.
+In a second terminal in the same environment, run the following.
 
-| Check | Command |
-|---|---|
-| Unit, property and upstream fingerprints | `npm test` |
-| API, privacy, limits and metadata round trips | `python -m pytest -q` |
-| Lint, type checking and production build | `ruff check --select E4,E7,E9,F capture.py server.py tests && npm run lint && npm run build` |
-| Chromium workflows, accessibility and image comparisons | `npm run test:browser` |
-| WebKit metadata, mobile menus, theme and layout | `npm run test:webkit` |
-| WebKit with working WebGL | `npm run test:webkit:gpu` |
-| Reference renderer only | `node tests/browser.mjs` |
-| 1× with WebGL disabled | `node tests/keep-size.mjs` |
-| Linux verification cost and peak RSS | `python tests/benchmark.py --compare c12dbfa --runs 5` |
-| Container smoke, after stopping local Uvicorn | `docker compose up -d --build --wait && curl -fsS http://localhost:8080/api/health && node tests/pair.mjs` |
+```sh
+. .venv/bin/activate
+npm run test:browser
+npm run test:webkit
+npm run test:webkit:gpu
+```
 
-The optional benchmark comparison imports server code from the specified trusted local commit. Omit `--compare` to measure only the working tree. Keep the fixture and host constant when comparing results.
-
-## Configuration
-
-| Variable | Default and use |
-|---|---|
-| PORT | 8080 inside the image. Coordinate health and proxy ports if changed |
-| ALLOWED_ORIGINS | One exact origin. Defaults to `http://localhost:8080` |
-| ACCESS_AUD | Cloudflare application audience, required in production |
-| MAX_ORIGINAL_MIB / MAX_TARGET_MIB | 64 / 192 per file |
-| MAX_REQUEST_MIB | 260 locally, 96 behind the proxy. The public client reserves 1 MiB for multipart overhead |
-| MAX_OUTPUT_PIXELS | 60000000 on the server. Browser rendering also observes WebGL limits and a 16 MP cap on coarse pointers |
-| JOB_TIMEOUT_SECONDS | 120, including upload and processing |
-| REVISION | Commit SHA supplied at build time, defaults to local |
-| IMAGE | Local Compose defaults to `reframe:1.1.0`. Arcane requires the verified GHCR digest |
-| TMPDIR / HOME | /tmp on ephemeral storage |
+WebKit GPU tests require WebGL. Set `BASE=https://reframe.ahall.dev` to exercise production with synthetic files. The network assertions in `tests/workspace.mjs` cover metadata transfers, cleanup and JSON downloads. `tests/transfer.mjs` checks eight orientations, JPEG scans, fractional timestamps, XMP, location and idempotent cleanup.
 
 ## Troubleshooting
 
 - **Photo too large** — choose the suggested scale, keep the edit at 1× or use a larger device. Reframe never silently reduces the selected scale.
 - **Missing details** — use the unmodified camera file from Files. Inspect the original, check the pairing, then review excluded and conflicting fields. Some phones strip metadata during sharing.
-- **Service error** — for 413 reduce the combined upload. For 429 wait for the active job to finish. For 403 check the exact origin and Access session. Retry restoration to reuse a verified render, or explicitly save it without camera data.
+- **Metadata engine failed** — check connectivity for the first download, reload the page or use a smaller edit. A failed paired upscale can still offer the verified render without restored metadata.
 - **Protected photo** — retain the source and use Inspect. Processing a signed file can damage its provenance.
 
 ## Operations and evidence
 
 Read [architecture](ARCHITECTURE.md), [release and rollback](docs/DEPLOYMENT.md), [reference findings](docs/REFERENCE_IMPLEMENTATIONS.md), [design review](docs/WORKSPACE.md), [acceptance evidence](docs/TRACEABILITY.md), [security](SECURITY.md) and [licenses](THIRD_PARTY_NOTICES.md). Verify the committed synthetic evidence with `sha256sum -c docs/evidence/SHA256SUMS`.
-
-To smoke test a previously pulled image with outbound networking disabled, set `IMAGE` to its full digest reference and run the following command.
-
-```sh
-docker run --rm -i --network none --read-only --cap-drop ALL --security-opt no-new-privileges=true \
-  --memory 3g --cpus 2 --pids-limit 128 --tmpfs /tmp:rw,noexec,nosuid,nodev,size=1g,mode=1777 \
-  "${IMAGE:?Set the verified image digest reference}" sh -c 'uvicorn server:app --port 8080 --no-access-log & python -' <tests/offline.py
-```

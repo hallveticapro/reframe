@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0
+
+- Move all metadata operations into isolated browser workers with ExifTool and WebAssembly. Preserve 1× copy and default 3× rendering.
+- Serve the public app from Cloudflare Pages. Retire photo uploads, server settings, GitHub container publishing and the application login.
+- Check the release asset list, network requests, metadata policy, transfer accuracy and cleanup in automated tests.
+
 ## 1.1.0
 
 - Choose 1× in Finish for metadata-only copies without WebGL, format conversion or pixel changes. The default remains 3×.

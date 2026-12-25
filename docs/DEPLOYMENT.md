@@ -1,6 +1,22 @@
 # Release and recovery
 
-The private repository is hallveticapro/reframe. Workflow release.yml checks Python, TypeScript, npm, browser processing in the built image, and high/critical fixable image findings before publishing. Use GitHub Actions, never a local registry push. Push main for latest and sha-<full commit>. Push a v-prefixed release tag for a semantic image tag. Verify the registry digest in the successful push log and use the digest for rollout. A fresh tag build can differ from main, so compare digests before promotion.
+## Cloudflare Pages
+
+The public static site uses the A. Hall Labs Pages project `reframe`, production branch `main`, and default hostname `reframe-ew7.pages.dev`. Only `dist/` belongs in the deployment. No function, binding, secret, account or image processing server is needed at runtime.
+
+For updates, run the checks in [README](../README.md) on a clean checkout. The GitHub workflow builds and tests the static bundle and archives it for release. Deployment uses the existing authenticated Wrangler session. Keep API credentials out of this repository. Verify the active account, project, current deployment ID and rollback target before publishing.
+
+```sh
+CI=true wrangler whoami
+CI=true wrangler pages deployment list --project-name reframe
+CI=true wrangler pages deploy dist --project-name reframe --branch main --commit-hash "$(git rev-parse HEAD)"
+```
+
+After publication compare asset hashes with the build. Test the custom domain and Pages address without sign-in. Confirm CSP, HTTPS, and the absence of remote processing. Run the paired, unpaired and batch suites with `BASE=https://reframe.ahall.dev`. For later rollbacks select a previous verified production deployment in Pages, then repeat these checks.
+
+## Archived Unraid deployment
+
+The following record describes the previous private service. Do not use these deployment steps for Pages.
 
 ## 1.1.0 live release · 25 December 2026 at 05:28 UTC
 
