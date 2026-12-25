@@ -19,6 +19,14 @@ A resize uses a Web Worker on the visitor's device. The hosted site never invoke
 
 ## Verified releases
 
+### 2.2.0 · December 25, 2026
+
+- [Source](https://github.com/hallveticapro/reframe/tree/v2.2.0) at `d0f1d099df3c63efdf2d3caddb98afc1b53fc86f`. The [main build](https://github.com/hallveticapro/reframe/actions/runs/51857167553) and [tag build](https://github.com/hallveticapro/reframe/actions/runs/51857167919) passed. Both matched all 34 local files, including `_headers`.
+- [Pages deployment](https://8f9fb8d8.reframe-ew7.pages.dev/) `8f9fb8d8-9a66-493b-a8a5-e08f54821fb3` serves the public domain with no Functions or storage bindings.
+- Public file manifest SHA-256 `498a711534374c8be728eee4af11488bdbb53054935ca6a51317a6d191a94d64`. Both hostnames matched all 33 responses, including redirects, security headers, cache policy and the 404 page.
+- Six production suites passed across Chromium and WebKit. Both engines verified opt-in metadata removal, unchanged 1× image data, resizing, session reset and no uploads. The setting and export action fit at 320, 390 and 1366 CSS pixels.
+- The immediate rollback target is 2.1.2, deployment `1bb3dbb5-b8f0-4d04-9186-d1c6eb408dd2`. Rolling back removes the session switch.
+
 ### 2.1.2 · December 25, 2026
 
 - [Source](https://github.com/hallveticapro/reframe/tree/v2.1.2) at `6051e0a86971506f7aa4476468960a024f0a1abd`. The [main build](https://github.com/hallveticapro/reframe/actions/runs/51852275138) and [tag build](https://github.com/hallveticapro/reframe/actions/runs/51852309507) passed. Their 34 files, including `_headers`, matched the local bundle byte for byte.
@@ -97,15 +105,15 @@ Open the site without signing in. Inspect the browser console and requests durin
 
 ## Recover a verified archive
 
-The [2.1.2 release](https://github.com/hallveticapro/reframe/releases/tag/v2.1.2) includes the same 34-file Pages build as the successful CI jobs. The ZIP SHA-256 is `259aa6560e30fbaf2b7109077d8e55595347ec934a4ee75bce063247608d4372`. That digest covers the archive, including `_headers`. The public file manifest above covers HTTP response bodies.
+The [2.2.0 release](https://github.com/hallveticapro/reframe/releases/tag/v2.2.0) includes the same 34-file Pages build as the successful CI jobs. The ZIP SHA-256 is `aec1795b5c2a6409276fc70eb7d970cf760a0b51363cff4e6bf1330551413b6a`. That digest covers the archive, including `_headers`. The public file manifest above covers HTTP response bodies.
 
 Use an empty directory. Download the ZIP and checksum from the same release, then check the checksum against this record before extracting.
 
 ```sh
-gh release download v2.1.2 --repo hallveticapro/reframe --pattern 'reframe-2.1.2-pages.zip*'
-echo '259aa6560e30fbaf2b7109077d8e55595347ec934a4ee75bce063247608d4372  reframe-2.1.2-pages.zip' | sha256sum -c -
-sha256sum -c reframe-2.1.2-pages.zip.sha256
-unzip -q reframe-2.1.2-pages.zip -d verified
+gh release download v2.2.0 --repo hallveticapro/reframe --pattern 'reframe-2.2.0-pages.zip*'
+echo 'aec1795b5c2a6409276fc70eb7d970cf760a0b51363cff4e6bf1330551413b6a  reframe-2.2.0-pages.zip' | sha256sum -c -
+sha256sum -c reframe-2.2.0-pages.zip.sha256
+unzip -q reframe-2.2.0-pages.zip -d verified
 ```
 
 From a checkout of the matching tag, set `DIST` to the absolute path of the extracted directory when running `node scripts/verify-deployment.mjs`. For a new deployment use the same account, revision, verification and authorization checks as a local build. Publish only the contents of the verified directory.
