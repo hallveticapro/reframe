@@ -654,9 +654,32 @@ a:hover {
 }
 .site-links,
 .site-links a,
+.donate,
 .site-footer {
   display: flex;
   align-items: center;
+}
+.donate {
+  position: relative;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 7px 14px;
+  border-radius: var(--button-radius);
+  background: var(--accent);
+  color: var(--ink);
+  font-weight: 680;
+  text-decoration: none;
+}
+.site-footer .donate {
+  min-height: 44px;
+  background: var(--selected);
+  color: var(--marked);
+  font-size: var(--sm);
+}
+.donate:is(:hover, :focus-visible) {
+  background: var(--hover);
+  color: var(--ink);
 }
 .site-links {
   flex-wrap: wrap;
@@ -683,17 +706,14 @@ a:hover {
   text-underline-offset: 5px;
 }
 .site-footer {
-  justify-content: space-between;
+  flex-direction: column;
   border-top: 1px solid var(--border);
-  gap: 8px 24px;
+  gap: 10px;
   font-size: var(--xs);
   color: var(--muted);
   padding-block: 12px calc(18px + var(--safe-bottom));
 }
-@media (max-width: 690px) {
-  .site-footer {
-    flex-direction: column-reverse;
-  }
+@media (max-width: 780px) {
   .site-links {
     column-gap: clamp(10px, 3vw, 18px);
   }

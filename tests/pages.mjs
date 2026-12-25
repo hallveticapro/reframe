@@ -5,6 +5,8 @@ import { mkdirSync } from "node:fs";
 
 const base = new URL(process.env.BASE || "http://localhost:8080");
 const browser = await (process.env.WEBKIT ? webkit : chromium).launch();
+const coffee = "https://buymeacoffee.com/hallveticapro";
+const github = "https://github.com/hallveticapro/reframe";
 const pages = {
   "/": "Finish photos",
   "/about/": "About Reframe",
@@ -36,14 +38,82 @@ async function navigation(page) {
   const urls = await footer
     .getByRole("link")
     .evaluateAll((links) => links.map((a) => a.getAttribute("href")));
-  assert.deepEqual(urls, [
-    ...Object.keys(pages).slice(1),
-    "https://github.com/hallveticapro/reframe",
-  ]);
+  assert.deepEqual(urls, [...Object.keys(pages).slice(1), github, coffee]);
   assert.equal(
-    await footer.locator("a[rel~=noopener][href^=https]").count(),
-    1,
+    await footer
+      .locator("a[rel~=noopener][rel~=noreferrer][href^=https][target=_blank]")
+      .count(),
+    2,
   );
+  const donate = footer.getByRole("link", { name: /^Donate/ });
+  assert.equal(await donate.getAttribute("href"), coffee);
+  const links = await footer.getByRole("navigation").boundingBox();
+  const button = await donate.boundingBox();
+  const credit = await footer.getByText(/^©/).boundingBox();
+  assert.ok(
+    links.y + links.height <= button.y && button.y + button.height < credit.y,
+    "Donate has its own row between navigation and copyright",
+  );
+  assert.ok(
+    Math.abs(button.x + button.width / 2 - credit.x - credit.width / 2) < 1,
+  );
+}
+
+async function aboutDialog(page, width) {
+  const info = page.getByRole("button", { name: "About Reframe", exact: true });
+  const rect = await info.boundingBox();
+  assert.ok(
+    rect &&
+      rect.width >= 44 &&
+      rect.height >= 44 &&
+      rect.x >= 0 &&
+      rect.x + rect.width <= width,
+  );
+  assert.ok((await page.getByRole("banner").boundingBox()).height <= 77);
+  await info.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "About Reframe" });
+  await dialog.waitFor();
+  assert.ok(
+    await dialog
+      .getByRole("button", { name: "Close" })
+      .evaluate((el) => el.matches(":focus")),
+  );
+  const links = dialog.getByRole("link");
+  assert.deepEqual(
+    await links.evaluateAll((els) => els.map((a) => a.getAttribute("href"))),
+    [
+      coffee,
+      github,
+      "https://www.threads.net/@hallveticapro",
+      "https://www.instagram.com/hallveticapro",
+      "https://www.tiktok.com/@hallveticapro",
+    ],
+  );
+  assert.equal(
+    await dialog
+      .locator("a[target=_blank][rel~=noopener][rel~=noreferrer]")
+      .count(),
+    5,
+  );
+  await page.keyboard.press("Tab");
+  assert.ok(
+    await dialog
+      .getByRole("link", { name: /^Buy Me a Coffee/ })
+      .evaluate((el) => el.matches(":focus")),
+  );
+  await accessible(page, "About dialog", width);
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  await links.last().scrollIntoViewIfNeeded();
+  assert.ok(
+    await dialog
+      .locator(".dialog-body")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+  );
+  await page.evaluate(() => (document.documentElement.style.fontSize = ""));
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached" });
+  assert.ok(await info.evaluate((el) => el.matches(":focus")));
 }
 
 try {
@@ -112,6 +182,7 @@ try {
       assert.equal(await meta("twitter:card"), "summary_large_image");
       assert.ok((await meta("og:image:alt")).includes("Reframe"));
       await navigation(page);
+      if (path === "/") await aboutDialog(page, width);
       if (path !== "/") {
         assert.equal(
           await page
@@ -170,6 +241,9 @@ try {
       const workspace = page.locator(".has-photo .file-name");
       await workspace.getByText(/JPEG ·/).waitFor();
       const selected = await workspace.innerText();
+      await page.getByRole("button", { name: "About Reframe" }).click();
+      await page.getByRole("button", { name: "Close", exact: true }).click();
+      assert.equal(await workspace.innerText(), selected);
       const [info] = await Promise.all([
         context.waitForEvent("page"),
         page
@@ -225,7 +299,7 @@ try {
   assert.deepEqual(failures, []);
   console.log(
     browser.browserType().name(),
-    "All five pages, private navigation, real site metadata, themes, text zoom and no-JS fallback passed.",
+    "All five pages, support and social links, private navigation, real site metadata, themes, text zoom and no-JS fallback passed.",
   );
 } finally {
   await browser.close();

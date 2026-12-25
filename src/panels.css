@@ -561,6 +561,51 @@ dialog::backdrop {
 .options select {
   min-width: 140px;
 }
+.about-panel {
+  padding: var(--pad);
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.about-panel img {
+  width: 100%;
+  height: clamp(72px, 13dvh, 116px);
+  border-radius: var(--button-radius);
+  object-fit: cover;
+  object-position: center 35%;
+}
+.about-panel .support {
+  background: var(--tint);
+  padding: 16px;
+  border-radius: 14px;
+}
+.support p {
+  font-size: var(--sm);
+  color: var(--muted);
+  margin: 4px 0 13px;
+}
+.social h3 {
+  margin: 3px 0 6px;
+}
+.social a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 3px;
+  color: var(--text);
+  text-decoration: none;
+}
+.social a + a {
+  border-top: 1px solid var(--border);
+}
+.social .lucide {
+  margin-left: auto;
+  color: var(--muted);
+}
+.social a:is(:hover, :focus-visible) {
+  color: var(--marked);
+}
 .prose {
   display: flex;
   flex-direction: column;
