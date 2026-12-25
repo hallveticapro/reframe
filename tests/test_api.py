@@ -83,3 +83,54 @@ def test_security():
         ).status_code
         == 422
     )
+
+
+@pytest.mark.parametrize("orientation", range(1, 9))
+def test_restore_preserves_orientation_profile_and_scan(tmp_path, orientation):
+    from PIL import ImageCms
+
+    target = tmp_path / "target.jpg"
+    exif = Image.Exif()
+    exif[274] = orientation
+    profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    Image.new("RGB", (43, 13), "green").save(
+        target, exif=exif, icc_profile=profile, progressive=True
+    )
+    donor = tmp_path / "donor.jpg"
+    exif[274] = 1
+    exif[271] = "Different"
+    Image.new("RGB", (5, 6), "blue").save(donor, exif=exif)
+    files = {"target": target.read_bytes(), "original": donor.read_bytes()}
+    response = client.post("/api/restore", headers={"Origin": origin}, files=files)
+    assert response.status_code == 200
+    data = zipfile.ZipFile(io.BytesIO(response.content)).read("image.jpg")
+    result = Image.open(io.BytesIO(data))
+    assert result.getexif()[274] == orientation
+    assert result.info["icc_profile"] == profile
+    assert result.getexif()[271] == "Different"
+    assert (
+        data[data.index(b"\xff\xda") :]
+        == files["target"][files["target"].index(b"\xff\xda") :]
+    )
+    assert files == {"target": target.read_bytes(), "original": donor.read_bytes()}
+
+
+def test_limits_and_policy(monkeypatch):
+    from server import limits
+
+    monkeypatch.setitem(limits, "MAX_ORIGINAL_MIB", 0)
+    assert (
+        client.post(
+            "/api/inspect", headers={"Origin": origin}, files={"original": b"x"}
+        ).status_code
+        == 413
+    )
+    assert (
+        client.post(
+            "/api/clean",
+            headers={"Origin": origin},
+            files={"target": b"x"},
+            data={"policy": '{"unexpected":true}'},
+        ).status_code
+        == 422
+    )
