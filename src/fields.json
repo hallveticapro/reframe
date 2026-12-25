@@ -159,6 +159,9 @@
     "ExifIFD:FNumber": [
       "XMP-exif:FNumber"
     ],
+    "ExifIFD:Flash": [
+      "Composite:Flash"
+    ],
     "ExifIFD:ISO": [
       "XMP-exif:ISO"
     ],
@@ -207,6 +210,7 @@
   ],
   "all_fields": [
     "Canon:LensModel",
+    "Composite:Flash",
     "ExifIFD:ApertureValue",
     "ExifIFD:Contrast",
     "ExifIFD:CreateDate",

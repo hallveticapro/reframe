@@ -2,7 +2,7 @@
 
 [PRD.md](../PRD.md) is unchanged. This matrix uses its sections and acceptance IDs. The owner’s subsequent request makes **1× in Finish** a metadata-only operation. The supplied brief also requires preservation of disclosures and signed content. Those instructions take precedence over the earlier shader-at-1× and destructive cleanup behaviors. See [reference findings](REFERENCE_IMPLEMENTATIONS.md), [architecture](../ARCHITECTURE.md) and the [verified rollout and remaining checks](DEPLOYMENT.md).
 
-## 2.1.0 acceptance matrix
+## 2.1.1 acceptance matrix
 
 The public browser app supersedes the original server deployment. Photo processing, verification and downloads run on the visitor's device. The current release uses public Cloudflare Pages for static files. For timing, screenshots, test conditions and limitations see the [engineering report](ENGINEERING_REPORT.md). The [release record](DEPLOYMENT.md) distinguishes live checks from local ones.
 
@@ -32,12 +32,13 @@ Source paths below are relative to [src](../src/), test names to [tests](../test
 | D02 | Size and time limits, worker teardown, path-safe names and privacy checks | Supersedes host file and API tests. `resilience.mjs`, `imports.mjs`, `progress.mjs`, `privacy.mjs` and `core.mjs` cover cancellation, cleanup, errors, object URL lifecycle, private data and name safety. No upload handler exists. |
 | U01 | Workspace, viewer, preferences and static guides | `viewer.mjs`, `mobile.mjs`, `theme.mjs`, `keyboard.mjs`, `pages.mjs` and `accessibility.mjs` check the main user journeys. [Screenshots](WORKSPACE.md). Physical iPhone, VoiceOver and Apple Photos testing remain open. |
 
-## 2.1.0 regression coverage
+## 2.1.1 regression coverage
 
 A 4032 × 3024 test edit with a separate HEIC original exceeded the desktop budget at 3×. Chromium's software renderer reported an 8192-pixel maximum dimension but allocated only 6651 × 4988 for a requested 8064 × 6048. Reframe stopped without saving and offered 1.5×. After selection, the 6048 × 4536 PNG decoded successfully with the expected original camera and GPS. The coarse-pointer test proposed 1× and kept the JPEG at 4032 × 3024. Both inputs retained their hashes. This is one device profile. Other browsers can allocate different surfaces.
 
 | Scope | Implementation and evidence |
 |---|---|
+| M01, M02 | `capture.ts` and `fields.json` map complete XMP flash records to EXIF. `capture.mjs` enumerates all 128 seven-bit combinations and checks incomplete records and conflicts. `keep-size.mjs` transfers from HEIC into JPEG, PNG and WebP. `transfer.mjs` checks EXIF precedence including zero, XMP-only restoration and stale flash removal with all eight orientation fixtures. |
 | U01, R01–04 | `tests/keyboard.mjs` verifies menu movement, dialog focus, IME isolation, typed search and a persisted shortcut opt-out in Chromium and WebKit. `tests/accessibility.mjs` audits 16 workspace states at three widths. `tests/mobile.mjs` and `tests/progress.mjs` check the fixed toolbar stays at the viewport edge. |
 | U01, B01, R01–04 | `jobs.ts`, `Progress.tsx` and the workers report completed steps, byte counts when known, current batch item and elapsed time. `tests/progress.mjs` holds a real engine download at half its decoded length, cancels it and retries a 1× copy in Chromium and WebKit. It also interrupts the second render in Chromium and checks the final ZIP. |
 | F01, U01 | `render.ts` uses the same seven shaders on a worker canvas where supported and on the page canvas otherwise. `tests/browser.mjs` compares decoded channels to the reference. `tests/resilience.mjs` exercises offline selection, cancellation and graphics failures on the fallback. |

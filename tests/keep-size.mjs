@@ -30,6 +30,7 @@ execFileSync("exiftool", [
   "-DateTimeOriginal=2024:01:22 18:23:47",
   "-SubSecTimeOriginal=123",
   "-OffsetTimeOriginal=-05:00",
+  "-Composite:Flash#=16",
   "-GPSLatitude=0",
   "-GPSLatitudeRef=N",
   "-GPSLongitude=0",
@@ -100,6 +101,7 @@ try {
     assert.equal(result.suggestedFilename(), "trail_optimized." + ext);
     const output = await result.path();
     const tags = JSON.parse(execFileSync("exiftool", ["-j", "-n", output]))[0];
+    assert.equal(tags.Flash, 16);
     assert.deepEqual(
       [
         tags.Make,

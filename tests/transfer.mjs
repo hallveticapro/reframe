@@ -19,6 +19,8 @@ const original = fixture(
   "OffsetTimeOriginal=-04:00",
   "SubSecTimeOriginal=007",
   "ISO=250",
+  "ExifIFD:Flash#=0",
+  "Composite:Flash#=1",
   "ExposureTime=1/200",
   "SerialNumber=TESTONLY",
   "XMP-dc:Creator=Café Example",
@@ -34,6 +36,7 @@ const alt = fixture(
   "XMP-tiff:Model=Studio Two",
   "XMP-exifEX:LensModel=Prime",
   "XMP-exif:ISO=250",
+  "Composite:Flash#=25",
   "XMP-exif:GPSLatitude=2.5 S",
   "XMP-exif:GPSLongitude=5.75 W",
   "XMP-exifEX:SerialNumber=Private",
@@ -81,6 +84,7 @@ try {
     await button("1×").click();
     const input = fixture(
       "Orientation#=" + n,
+      "Composite:Flash#=16",
       "OffsetTimeOriginal=+03:00",
       "DateTimeOriginal=2000:01:01 10:11:12",
     );
@@ -93,6 +97,9 @@ try {
     assert.deepEqual(payload(result), payload(input));
     assert.equal(tags["ExifIFD:SerialNumber"], undefined);
     assert.equal(tags["ExifIFD:ISO"], 250);
+    assert.equal(tags["ExifIFD:Flash"], n === 8 ? 25 : 0);
+    assert.equal(tags["Composite:Flash"], undefined);
+    assert.equal(tags["XMP-exif:FlashFired"], undefined);
     if (n === 8) {
       assert.equal(tags["IFD0:Model"], "Studio Two");
       assert.equal(tags["ExifIFD:LensModel"], "Prime");

@@ -29,6 +29,22 @@ export const locationField = (tag: string) =>
   /gps|latitude|longitude/i.test(tag) ||
   fields.structured_places.includes(tag) ||
   tag.startsWith("XMP-iptcExt:Location");
+function completeFlash(record: unknown, value: unknown) {
+  if (!record || typeof record !== "object" || typeof value !== "number")
+    return false;
+  const flash = record as Tags;
+  return (
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 127 &&
+    flash.Fired === Boolean(value & 1) &&
+    flash.Return !== 1 &&
+    flash.Return === ((value >> 1) & 3) &&
+    flash.Mode === ((value >> 3) & 3) &&
+    flash.Function === Boolean(value & 32) &&
+    flash.RedEyeMode === Boolean(value & 64)
+  );
+}
 function compare(key: string, a: unknown, b: unknown) {
   if (b == null) return "failed";
   if (JSON.stringify(a) === JSON.stringify(b)) return "copied";
@@ -112,7 +128,12 @@ export function transfer(tags: Tags, p: Policy, format: string) {
     if (allowed.has(dst))
       for (const src of aliases.filter(has)) {
         const value = tags[src];
-        if (sources[dst]) {
+        if (
+          src === "Composite:Flash" &&
+          !completeFlash(tags["XMP-exif:Flash"], value)
+        ) {
+          unsupported.add(src);
+        } else if (sources[dst]) {
           if (compare(dst, tags[sources[dst]], value) === "failed")
             conflicts.add(src);
         } else if (
@@ -134,6 +155,7 @@ export function transfer(tags: Tags, p: Policy, format: string) {
     else if (!has(dst)) sources[dst] = k;
   }
   const remove: string[] = [];
+  if (sources["ExifIFD:Flash"]) remove.push("XMP-exif:Flash");
   if (p.clean || !p.location || gps || xmp)
     remove.push(
       "GPS:all",

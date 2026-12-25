@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1
+
+- Recover flash information from complete XMP records, including HEIC originals. Prefer the camera's EXIF setting when the two disagree, and clear a stale flash setting on the edit during transfer.
+
 ## 2.1.0
 
 - See the current step, file, elapsed time and real progress during imports, large renders, tool downloads and ZIP creation. Stop a batch and keep finished photos.

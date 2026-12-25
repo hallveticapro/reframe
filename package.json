@@ -1,6 +1,6 @@
 {
   "name": "reframe",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Upscale photos, restore camera details and control location data in your browser.",
   "scripts": {
     "test": "node --test tests/core.mjs tests/capture.mjs tests/containers.mjs",

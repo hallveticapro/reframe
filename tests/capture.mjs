@@ -59,6 +59,68 @@ test("Conflicting timestamps and credits prefer camera EXIF and XMP credits", ()
     "XMP-exif:DateTimeOriginal",
   ]);
 });
+test("Structured XMP flash requires a full record and yields to camera EXIF", () => {
+  const exif = "ExifIFD:Flash";
+  const composite = "Composite:Flash";
+  const xmp = "XMP-exif:Flash";
+  const details = {
+    Fired: false,
+    Return: 0,
+    Mode: 2,
+    Function: false,
+    RedEyeMode: false,
+  };
+  const original = { [composite]: 16, [xmp]: details };
+  const alt = transfer(original, policy, "jpg");
+  assert.ok(alt.args.includes("-ExifIFD:Flash<Composite:Flash"));
+  assert.ok(alt.args.includes("-XMP-exif:Flash="));
+  assert.equal(alt.report({}, { [exif]: 16 }).fields[exif], "copied");
+  assert.equal(alt.report({}, { [exif]: 0 }).status, "partial");
+  const camera = transfer({ ...original, [exif]: 0 }, policy, "png");
+  const result = camera.report({}, { [exif]: 0 });
+  assert.deepEqual(result.conflicts, [composite]);
+  assert.equal(result.fields[exif], "copied");
+  assert.ok(!camera.args.includes("-ExifIFD:Flash<Composite:Flash"));
+  for (const broken of [
+    { [composite]: 16 },
+    { ...original, [xmp]: { Mode: 2 } },
+    { ...original, [xmp]: { ...details, Mode: 9 } },
+    { ...original, [xmp]: { ...details, Fired: "unknown" } },
+    { ...original, [xmp]: { ...details, Fired: true } },
+    { [xmp]: { ...details, Return: 1 }, [composite]: 18 },
+    { ...original, [composite]: 256 },
+  ]) {
+    const partial = transfer(
+      { ...broken, "IFD0:Make": "Test" },
+      policy,
+      "webp",
+    );
+    assert.ok(!partial.args.some((arg) => arg.includes("Flash")));
+    assert.deepEqual(partial.report({}, {}).unsupported, [composite]);
+  }
+});
+test("A complete XMP record preserves all seven flash bits except reserved returns", () => {
+  for (let value = 0; value < 128; value++) {
+    const bits = (unit, range) => Math.floor(value / unit) % range;
+    const record = {
+      Fired: Boolean(bits(1, 2)),
+      Return: bits(2, 4),
+      Mode: bits(8, 4),
+      Function: Boolean(bits(32, 2)),
+      RedEyeMode: Boolean(bits(64, 2)),
+    };
+    const original = { "XMP-exif:Flash": record, "Composite:Flash": value };
+    if (record.Return === 1) {
+      assert.throws(() => transfer(original, policy, "jpg"), /No eligible/);
+    } else {
+      const map = transfer(original, policy, "jpg");
+      assert.equal(
+        map.report({}, { "ExifIFD:Flash": value }).status,
+        "verified",
+      );
+    }
+  }
+});
 test("GPS exclusion removes location and fails closed on residual coordinates", () => {
   fc.assert(
     fc.property(
