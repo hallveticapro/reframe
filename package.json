@@ -1,7 +1,7 @@
 {
   "name": "reframe",
-  "version": "2.0.1",
-  "description": "Private on-device photo processing and camera metadata transfer.",
+  "version": "2.1.0",
+  "description": "Upscale photos, restore camera details and control location data in your browser.",
   "scripts": {
     "test": "node --test tests/core.mjs tests/capture.mjs tests/containers.mjs",
     "build": "tsc --noEmit && vite build && node scripts/check-pages.mjs",
@@ -10,6 +10,7 @@
     "test:webkit": "WEBKIT=1 npm run test:shared",
     "test:webkit:gpu": "WEBKIT=1 SMALL=1 npm run test:gpu",
     "preview": "vite preview --host 127.0.0.1 --port 8080",
+    "verify:deployment": "node scripts/verify-deployment.mjs",
     "test:shared": "node --test --test-concurrency=1 tests/keep-size.mjs tests/workspace.mjs tests/imports.mjs tests/batch.mjs tests/theme.mjs tests/keyboard.mjs tests/progress.mjs tests/mobile.mjs tests/privacy.mjs tests/pages.mjs",
     "test:gpu": "node --test --test-concurrency=1 tests/browser.mjs tests/pair.mjs tests/viewer.mjs tests/provenance.mjs tests/repeat.mjs"
   },
@@ -21,7 +22,7 @@
   "bugs": {
     "url": "https://github.com/hallveticapro/reframe/issues"
   },
-  "homepage": "https://github.com/hallveticapro/reframe#readme",
+  "homepage": "https://reframe.ahall.dev/",
   "type": "module",
   "dependencies": {
     "@6over3/zeroperl-ts": "1.0.10",

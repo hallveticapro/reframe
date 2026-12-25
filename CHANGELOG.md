@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.0
+
+- See the current step, file, elapsed time and real progress during imports, large renders, tool downloads and ZIP creation. Stop a batch and keep finished photos.
+- Process photos that contain Content Credentials without a prompt. The input remains intact. Reframe preserves recognized digital source labels and never transfers a signature to a changed file.
+- Start with an iPhone original, check camera details immediately, review conflicts and find unpaired or failed edits in a batch.
+- Move rendering, preview work and verification off the page where supported. Reuse one verified render when only the original or location setting changes.
+- Validate image containers, file identity and transfer output more closely. Handle worker, memory and graphics failures with recovery actions.
+- Improve the mobile action bar, keyboard navigation, 200% text layouts, privacy controls and light and dark themes.
+- Add public About, FAQ, Privacy and Terms pages, social previews, attribution, an illustrated project guide and release verification.
+
 ## 2.0.1
 
 - Collect binary ExifTool output in chunks to speed up large exports. Keep the independent image and metadata checks before download.
