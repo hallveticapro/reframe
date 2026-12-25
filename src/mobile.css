@@ -732,7 +732,7 @@
     overflow: auto;
     scroll-padding-block: 8px;
   }
-  body:has(dialog[open]) #root {
+  body:has(#dock > .action):has(dialog[open]) #root {
     overflow: hidden;
   }
   #dock {

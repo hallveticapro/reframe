@@ -627,6 +627,7 @@ a:hover {
   gap: 0 clamp(16px, 2.2vw, 32px);
 }
 .site-links a {
+  position: relative;
   min-height: 44px;
   gap: 3px;
   color: var(--muted);

@@ -29,9 +29,7 @@ export function Progress({ job, cancel }: { job: Job; cancel: () => void }) {
   const detail = opening
     ? number - 1 + " of " + total + " checked"
     : transfer
-      ? transfer.done === 0 && loading
-        ? bytes(transfer.size) + " download"
-        : bytes(transfer.done) + " of " + bytes(transfer.size)
+      ? bytes(transfer.done) + " of " + bytes(transfer.size)
       : position;
   const summary = [title, order].filter(Boolean).join(", ");
   useEffect(() => {
@@ -72,7 +70,7 @@ export function Progress({ job, cancel }: { job: Job; cancel: () => void }) {
           aria-valuetext={summary + ", " + detail}
         >
           {count ? (
-            <span data-state={!count.done ? "active" : undefined}>
+            <span>
               <i style={{ width: (100 * count.done) / count.size + "%" }} />
             </span>
           ) : (

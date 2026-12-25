@@ -99,6 +99,20 @@ try {
         );
       }),
     );
+  const docked = async () => {
+    const metrics = await page
+      .locator("#dock")
+      .evaluate((el) => [
+        window.scrollY,
+        document.documentElement.scrollHeight - innerHeight,
+        Math.round(el.getBoundingClientRect().bottom - innerHeight),
+      ]);
+    assert.deepEqual(
+      metrics,
+      [0, 0, 0],
+      "The mobile toolbar stays on the viewport edge",
+    );
+  };
   const download = async (loc) => {
     const pending = page.waitForEvent("download", { timeout: 90000 });
     await loc.click();
@@ -109,6 +123,11 @@ try {
   await button("1×").click();
   await sources.setInputFiles(original);
   await edits.setInputFiles(edit);
+  await button("View metadata").click();
+  await page.locator("dialog tbody").first().waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator("dialog[open]").waitFor({ state: "hidden" });
+  await docked();
   await page.evaluate(() => (window.holdEngine = true));
   await action.click();
   await page
@@ -125,6 +144,7 @@ try {
   await page.waitForFunction(
     () => document.querySelector(".job time")?.textContent === "0:01",
   );
+  await docked();
   await inView(bar);
   await inView(cancel);
   assert.equal(
@@ -158,6 +178,7 @@ try {
     window.observed = [];
   });
   const result = await download(action);
+  await docked();
   assert.equal(
     JSON.parse(execFileSync("exiftool", ["-j", "-"], { input: result }))[0]
       .Model,

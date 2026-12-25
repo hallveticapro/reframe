@@ -49,12 +49,16 @@ try {
           image:
             picture.bottom <=
             document.getElementById("dock").getBoundingClientRect().top + 1,
+          bottom: Math.round(
+            document.getElementById("dock").getBoundingClientRect().bottom -
+              innerHeight,
+          ),
           overflow: document.getElementById("root").scrollWidth - innerWidth,
         };
       });
       assert.deepEqual(
         visible,
-        { action: true, image: true, overflow: 0 },
+        { action: true, image: true, overflow: 0, bottom: 0 },
         `${width}×${height}`,
       );
       const frame = page.locator(".picture");
