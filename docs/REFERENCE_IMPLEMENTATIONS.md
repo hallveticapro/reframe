@@ -24,3 +24,9 @@ Playwright Chromium loaded both public interfaces with a synthetic red PNG. Waif
 ## 1.1.0 compatibility decision
 
 The owner requested a direct 1× setting for metadata transfer. In Finish, this now keeps the edit’s encoding, upright display orientation, size, profile and pixels. At 1× without an original, the copy retains all bytes, including any location. Upscale only at 1× continues to use the seven upstream programs for the reference comparison. Larger factors use the same upstream routine in both tools. See [acceptance evidence](TRACEABILITY.md) for the tested scope and differences.
+
+## 2.1.0 rendering changes
+
+The original source file remains byte-identical to the audited upstream. Reframe prepares the four output textures with null pixel data, keeps the original sampling parameters and calls the same renderer. Large worker renders report a completed pass after each of seven draws. The application uses default WebGL 1 context attributes on both the worker and page paths.
+
+The local reference harness still runs the original texture allocation and data URL encoding. Chromium and WebKit on Linux each returned zero differing decoded RGBA channels on nine comparisons, including a 1 × 1 input, a rotated JPEG, translucent edges, fractional scaling and a 4608 × 3072 output. Other GPUs and browser encoders can differ. These comparisons do not establish byte identity with either live website.

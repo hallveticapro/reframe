@@ -230,6 +230,28 @@ await page.getByRole("button", { name: "Clear all", exact: true }).click();
 await files.setInputFiles(await file("recovered.png"));
 await page.locator(".pair img").waitFor();
 await page.evaluate(() => {
+  const upload = WebGLRenderingContext.prototype.texImage2D;
+  window.renderTargets = [];
+  WebGLRenderingContext.prototype.texImage2D = function (...args) {
+    if (args.length === 9) {
+      const [target, , format, w, h, , output, type, data] = args;
+      const get = (key) => this.getTexParameter(target, key);
+      window.renderTargets.push(
+        target === this.TEXTURE_2D &&
+          format === this.RGBA &&
+          output === format &&
+          type === this.UNSIGNED_BYTE &&
+          w === 153 &&
+          h === 99 &&
+          data === null &&
+          get(this.TEXTURE_MIN_FILTER) === this.LINEAR &&
+          get(this.TEXTURE_MAG_FILTER) === this.LINEAR &&
+          get(this.TEXTURE_WRAP_S) === this.CLAMP_TO_EDGE &&
+          get(this.TEXTURE_WRAP_T) === this.CLAMP_TO_EDGE,
+      );
+    }
+    return upload.apply(this, args);
+  };
   const post = Worker.prototype.postMessage;
   const decode = HTMLImageElement.prototype.decode;
   HTMLImageElement.prototype.decode = async function () {
@@ -264,6 +286,11 @@ const recovered = page.waitForEvent("download");
 await action.click();
 assert.equal((await recovered).suggestedFilename(), "recovered_optimized.png");
 assert(await page.evaluate(() => window.fallbackDecoded));
+assert.deepEqual(
+  await page.evaluate(() => window.renderTargets),
+  Array(8).fill(true),
+  "four native render targets per attempt",
+);
 assert.deepEqual(errorMessages, []);
 console.log(
   "Cancellation, GPU and memory failure, stale reads, ZIP, offline exports, blocked worker recovery, dimension rejection and fallback decoding passed",

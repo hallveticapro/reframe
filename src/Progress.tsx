@@ -18,19 +18,22 @@ function Elapsed({ started }: { started: number }) {
 }
 
 export function Progress({ job, cancel }: { job: Job; cancel: () => void }) {
-  const { plan, stage, number, total, bytes: transfer } = job;
+  const { plan, stage, number, total, bytes: transfer, passes } = job;
   const opening = stage === "open";
   const count = opening ? { done: number - 1, size: total } : transfer;
   const loading = stage === "read" && transfer;
   const title = loading ? "Loading tools" : steps[stage];
   const active = plan.indexOf(stage);
+  const fraction = passes ? passes.done / passes.total : 0;
   const order = !opening && total > 1 ? "Photo " + number + " of " + total : "";
   const position = "Step " + (active + 1) + " of " + plan.length;
   const detail = opening
     ? number - 1 + " of " + total + " checked"
     : transfer
       ? bytes(transfer.done) + " of " + bytes(transfer.size)
-      : position;
+      : passes
+        ? passes.done + " of " + passes.total + " passes"
+        : position;
   const summary = [title, order].filter(Boolean).join(", ");
   useEffect(() => {
     const previous = document.title;
@@ -66,7 +69,7 @@ export function Progress({ job, cancel }: { job: Job; cancel: () => void }) {
           }
           aria-valuemin={0}
           aria-valuemax={count?.size ?? plan.length}
-          aria-valuenow={count?.done ?? active}
+          aria-valuenow={count?.done ?? active + fraction}
           aria-valuetext={summary + ", " + detail}
         >
           {count ? (
@@ -80,7 +83,11 @@ export function Progress({ job, cancel }: { job: Job; cancel: () => void }) {
                 data-state={
                   i < active ? "done" : i === active ? "active" : "waiting"
                 }
-              />
+              >
+                {i === active && passes && (
+                  <i style={{ width: 100 * fraction + "%" }} />
+                )}
+              </span>
             ))
           )}
         </div>

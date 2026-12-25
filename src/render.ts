@@ -1,4 +1,5 @@
 import Anime from "./anime.cjs";
+import type { Progress } from "./jobs";
 
 export type RenderRequest = {
   file: Blob;
@@ -14,11 +15,56 @@ export function gpuLimits(gl: WebGLRenderingContext) {
   return { x: Math.min(x, max), y: Math.min(y, max) };
 }
 
+function renderTarget(gl: WebGLRenderingContext) {
+  const texture = gl.createTexture();
+  if (!texture)
+    throw Error(
+      "Couldn’t allocate an image texture. Reduce the scale and retry.",
+    );
+  const { width, height } = gl.canvas;
+  const target = gl.TEXTURE_2D;
+  gl.bindTexture(target, texture);
+  gl.texParameteri(target, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(target, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texImage2D(
+    target,
+    0,
+    gl.RGBA,
+    width,
+    height,
+    0,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    null,
+  );
+  return texture;
+}
+
+function trackPasses(gl: WebGLRenderingContext, progress: Progress) {
+  const sample = new Uint8Array(4);
+  let done = 0;
+  const drawArrays: WebGLRenderingContext["drawArrays"] = (...args) => {
+    gl.drawArrays(...args);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, sample);
+    if (!gl.isContextLost())
+      progress({ stage: "render", passes: { done: ++done, total: 7 } });
+  };
+  return new Proxy(gl, {
+    get(context, key) {
+      if (key === "drawArrays") return drawArrays;
+      const value = Reflect.get(context, key);
+      return typeof value === "function" ? value.bind(context) : value;
+    },
+  });
+}
+
 export async function draw(
   gl: WebGLRenderingContext,
   image: HTMLImageElement | ImageBitmap,
   { scale, format, quality, pixelLimit }: RenderRequest,
-  encoding: () => void,
+  progress: Progress,
 ) {
   const canvas = gl.canvas;
   try {
@@ -29,9 +75,19 @@ export async function draw(
       throw Error(
         "This image is too large to render here. Choose a smaller scale or use a desktop.",
       );
-    const scaler = Anime.Scaler(gl);
+    const largeWorkerRender = "convertToBlob" in canvas && w * h >= 4_000_000;
+    const scaler = Anime.Scaler(
+      largeWorkerRender ? trackPasses(gl, progress) : gl,
+    );
     scaler.inputImage(image);
-    scaler.resize(scale, {});
+    canvas.width = w;
+    canvas.height = h;
+    scaler.scaleTexture = renderTarget(gl);
+    scaler.tempTexture = renderTarget(gl);
+    scaler.tempTexture2 = renderTarget(gl);
+    scaler.tempTexture3 = renderTarget(gl);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    scaler.render();
     if (
       gl.isContextLost() ||
       gl.getError() ||
@@ -42,7 +98,7 @@ export async function draw(
       throw Error(
         "The graphics processor ran out of memory. Reduce the scale and retry.",
       );
-    encoding();
+    progress({ stage: "encode" });
     const blob =
       "convertToBlob" in canvas
         ? await canvas

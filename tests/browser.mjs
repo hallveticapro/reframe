@@ -18,6 +18,24 @@ page.on("request", (r) => {
   if (r.method() === "POST") requests.push(r.url());
 });
 page.on("pageerror", (error) => errors.push(error.message));
+await page.addInitScript(() => {
+  window.passes = [];
+  window.observedPasses = new Set();
+  window.Worker = class extends Worker {
+    constructor(...args) {
+      super(...args);
+      this.addEventListener("message", ({ data }) => {
+        if (data.progress?.passes) window.passes.push(data.progress.passes);
+      });
+    }
+  };
+  new MutationObserver(() => {
+    const bar = document.querySelector(".job [role=progressbar]");
+    const text = bar?.getAttribute("aria-valuetext");
+    if (text?.includes("of 7 passes"))
+      window.observedPasses.add(bar.getAttribute("aria-valuenow"));
+  }).observe(document, { attributes: true, subtree: true, childList: true });
+});
 page.setDefaultTimeout(18000);
 await page.goto(base);
 await page.waitForSelector("h1");
@@ -60,6 +78,9 @@ for (const [scale, w, h, fixture] of [
   [3, ...(process.env.SMALL ? [43, 51] : [1536, 1024])],
   [1, 43, 51],
   [1.5, 43, 51],
+  [2, 1, 1],
+  [2.5, 139, 3],
+  [3, 17, 257],
   [4, 43, 51],
   [10, 43, 51],
   [
@@ -95,6 +116,21 @@ for (const [scale, w, h, fixture] of [
     { timeout: 90000 },
   );
   assert.match(await page.innerText("body"), /Ready to save/);
+  const { passes, observed } = await page.evaluate(() => ({
+    passes: window.passes,
+    observed: Array.from(window.observedPasses, Number),
+  }));
+  if (w === 1536 && (!process.env.WEBKIT || passes.length)) {
+    assert.deepEqual(
+      passes,
+      Array.from({ length: 7 }, (_, i) => ({ done: i + 1, total: 7 })),
+    );
+    assert(observed.some((step) => step > 0 && step < 1));
+    assert.deepEqual(
+      observed,
+      [...observed].sort((a, b) => a - b),
+    );
+  } else assert.deepEqual(passes, []);
   console.log(w, h, scale, Date.now() - start, "ms to ready");
   await page.waitForSelector(".over");
   const metrics = await page.evaluate(async (scale) => {

@@ -21,6 +21,7 @@
 | F01–02, U01 | `repeat.mjs` counts both scans of a new paired image, then one final scan when only GPS or the original changes. `resilience.mjs` simulates a browser refusing to start a worker, then re-enables it and imports a file. The metadata writer enforces the edit byte limit while receiving output. |
 | F01, R01–04 | `worker.ts` decodes the output and closes the bitmap. `processing.ts` compares dimensions and falls back to the browser image decoder. `resilience.mjs` rejects a mismatched width, then exercises that fallback. `benchmark.mjs` measures elapsed time, timer gaps and frame gaps separately. |
 | U01, B01 | `progress.mjs` checks the busy indicator before the first byte, a measured half download, tab navigation protection during work, focus recovery, cancellation and a retry with no duplicate export. |
+| F01, U01, R01–04 | `render.ts` allocates native WebGL targets. `resilience.mjs` checks the null pixel argument on the fallback path and on retry. `browser.mjs` compares decoded RGBA with the original on nine fixtures and checks the seven worker messages plus visible in-step progress on a 14.2 MP render in Chromium. |
 
 ## 2.0.1 export performance
 

@@ -1,5 +1,5 @@
 import { Zip, ZipPassThrough } from "fflate";
-import type { Progress, Job, Step } from "./jobs";
+import type { Activity, Progress, Step } from "./jobs";
 import { hasSourceDetails } from "./provenance";
 import { localMetadata } from "./localMetadata";
 import { analyze, decode, render } from "./engine";
@@ -86,7 +86,7 @@ export async function finish(
   settings: JobSettings,
   names: Set<string>,
   signal: AbortSignal,
-  update: (activity: Pick<Job, "plan" | "stage" | "bytes">) => void,
+  update: (activity: Activity & { plan: Step[] }) => void,
   keep: (file: File) => void,
 ): Promise<Result> {
   const start = performance.now();

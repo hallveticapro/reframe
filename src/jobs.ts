@@ -14,6 +14,7 @@ export type Step = keyof typeof steps;
 export type Activity = {
   stage: Step;
   bytes?: { done: number; size: number };
+  passes?: { done: number; total: number };
 };
 export type Progress = (activity: Activity) => void;
 export type Job = Activity & {

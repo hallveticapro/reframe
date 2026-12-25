@@ -121,9 +121,7 @@ async function offscreen(job: RenderRequest) {
     return null;
   }
   try {
-    return await draw(gl, image, job, () =>
-      postMessage({ progress: { stage: "encode" } }),
-    );
+    return await draw(gl, image, job, (progress) => postMessage({ progress }));
   } finally {
     image.close();
   }

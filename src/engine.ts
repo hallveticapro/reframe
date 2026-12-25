@@ -131,7 +131,7 @@ export async function render(
     throw Error(
       "WebGL unavailable. Use 1× in Finish photos for metadata only, or enable hardware acceleration and retry.",
     );
-  const blob = await draw(gl, img, job, () => progress({ stage: "encode" }));
+  const blob = await draw(gl, img, job, progress);
   signal.throwIfAborted();
   return blob;
 }

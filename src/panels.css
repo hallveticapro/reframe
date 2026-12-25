@@ -441,6 +441,10 @@ button.original-drop:not(:disabled):hover {
 .progress-track [data-state="active"] {
   background: var(--selected);
 }
+.progress-track [data-state="active"] i {
+  position: relative;
+  z-index: 1;
+}
 .progress-track [data-state="active"]::after {
   content: "";
   position: absolute;
