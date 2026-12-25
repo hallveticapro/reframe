@@ -1,8 +1,16 @@
-# Workspace review · 1.1.0
+# Workspace review
 
 The key task is to open an edit, optionally attach an iPhone camera file, see what will transfer and save the right file. An original can arrive before the edit. The first screen also needs to work when no original ever arrives.
 
-## Findings and changes
+## Current workspace · 2.1.0
+
+The first decision is which photo to finish. The original is optional. Adding one first switches the main action to **Choose matching edit** and shows the camera and time. The phone toolbar keeps the next action on screen. When processing begins, this space shows progress and Cancel. After verification it becomes the save action.
+
+The camera panel and the original column update when a file is read. **Transferred** uses the values read back from the finished file. **Review** separates conflicts and omissions. Location and identifiers stay masked in the table and in its accessible name until revealed.
+
+In a batch, use review to find a photo by name, see unmatched edits or retry failures. One finished file can be saved without assembling a new ZIP. Search and batch filters stay in the tab. Keyboard users can navigate the menus using the arrow keys and disable single-key shortcuts in Settings.
+
+## Initial review · 1.1.0
 
 Impeccable’s initial heuristic review and independent Claude Opus 5.6 and Gemini Neon reviews identified these problems. The two reviewers rechecked the redesigned candidate on synthetic inputs. Follow-up automated tests cover the issues they surfaced.
 
@@ -20,10 +28,10 @@ Impeccable’s initial heuristic review and independent Claude Opus 5.6 and Gemi
 
 The dark palette uses KPOP/FWD ink, surface and violet values. The light palette uses a neutral workspace and green accents. All artwork, icons and fonts are served by this installation. The built-in landscape and screenshots are synthetic. No camera roll images were used.
 
-## Rendered evidence · 2.0.0
+## Rendered evidence · 2.1.0
 
-These synthetic examples were captured from the public Pages site. The design review above describes the original 1.1.0 redesign.
+These synthetic examples were captured in Chromium against the production build and its security headers. The earlier [desktop entry](evidence/previous-start.png) and [mobile progress](evidence/previous-progress.png) captures use the 2.0.1 build in the same browser.
 
-[Desktop start](evidence/dark-1366.png) · [Paired workspace](evidence/dark-paired.png) · [Rendered comparison](evidence/comparison.png) · [Phone start](evidence/dark-375.png) · [Original first](evidence/original-first.png) · [1× result](evidence/one-times.png) · [Transfer details](evidence/transfer.png) · [Light batch](evidence/light-batch.png)
+[Desktop start](evidence/dark-1366.png) · [Paired workspace](evidence/dark-paired.png) · [Rendering](evidence/rendering.png) · [Rendered comparison](evidence/comparison.png) · [Phone start](evidence/dark-375.png) · [Original first](evidence/original-first.png) · [Mobile progress](evidence/progress.png) · [1× result](evidence/one-times.png) · [Transfer details](evidence/transfer.png) · [Light batch](evidence/light-batch.png)
 
-The release source scan reported zero Impeccable detector findings. Axe and geometry checks returned zero reported violations across 21 tested combinations. Automated checks do not replace physical iPhone, VoiceOver, zoomed text or real Apple Photos import testing. The exact tests and remaining limits are in [TRACEABILITY.md](TRACEABILITY.md).
+Automated axe and geometry checks returned zero reported violations across 16 workspace states at three widths. Tests cover enlarged text, reduced motion, touch input, dropdown clearance and short landscape viewports. Physical iPhone, VoiceOver and Apple Photos import testing remain open. See [acceptance evidence](TRACEABILITY.md) and the [engineering report](ENGINEERING_REPORT.md).
