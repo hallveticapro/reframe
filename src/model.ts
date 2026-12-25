@@ -179,10 +179,10 @@ export function pair(row: Row, originalId?: number): Row {
 export function autoPair(rows: Row[], originals: Photo[], single: boolean) {
   const taken = new Set(rows.map((r) => r.originalId));
   const unique = (photos: Photo[]) => {
-    const index = new Map<string, number | null>();
+    const index = new Map<string, Photo | null>();
     for (const p of photos) {
       const key = matchKey(p.file);
-      index.set(key, index.has(key) ? null : p.id);
+      index.set(key, index.has(key) ? null : p);
     }
     return index;
   };
@@ -191,20 +191,15 @@ export function autoPair(rows: Row[], originals: Photo[], single: boolean) {
   return rows.map((r) => {
     if (r.originalId || r.manual || r.state === "invalid") return r;
     const key = matchKey(r.file);
-    const id =
+    const source =
       single && rows.length === 1 && originals.length === 1
-        ? originals[0].id
-        : edits.get(key) === r.id
+        ? originals[0]
+        : edits.get(key)?.id === r.id
           ? sources.get(key)
           : undefined;
-    if (
-      !id ||
-      taken.has(id) ||
-      originals.find((p) => p.id === id)?.state === "invalid"
-    )
-      return r;
-    taken.add(id);
-    return { ...invalidate(r), originalId: id };
+    if (!source || taken.has(source.id) || source.state === "invalid") return r;
+    taken.add(source.id);
+    return { ...invalidate(r), originalId: source.id };
   });
 }
 export function addFiles(
@@ -254,7 +249,7 @@ export function addFiles(
           r.id === pairWith && !r.originalId ? pair(r, photos[0].id) : r,
         );
     } else if (!original && !rows.length) {
-      const chosen = pairWith ?? gallery.awaitingEdit;
+      const chosen = gallery.awaitingEdit;
       if (
         chosen &&
         originals.some((p) => p.id === chosen && p.state !== "invalid")
@@ -272,28 +267,28 @@ export function addFiles(
   };
 }
 export function removePhoto(g: Gallery, id: number): Gallery {
-  const index = g.rows.findIndex((r) => r.id === id);
-  if (index >= 0) {
-    const rows = g.rows.filter((r) => r.id !== id);
-    return {
-      ...g,
-      rows,
-      awaitingEdit: undefined,
-      selected:
-        g.selected === id ? (rows[index] ?? rows[index - 1])?.id : g.selected,
-    };
-  }
-  const originals = g.originals.filter((p) => p.id !== id);
-  return {
-    ...g,
-    originals,
-    awaitingEdit: id === g.awaitingEdit ? undefined : g.awaitingEdit,
-    preview: id === g.preview ? originals[0]?.id : g.preview,
-    rows: g.rows.map((r) =>
-      r.originalId === id
+  return removePhotos(g, new Set([id]));
+}
+export function removePhotos(g: Gallery, ids: ReadonlySet<number>): Gallery {
+  const keep = (photo: Photo) => !ids.has(photo.id);
+  const originals = g.originals.filter(keep);
+  const rows = g.rows
+    .filter(keep)
+    .map((r) =>
+      r.originalId && ids.has(r.originalId)
         ? { ...invalidate(r), originalId: undefined, manual: false }
         : r,
-    ),
+    );
+  const removed = (id?: number) => id !== undefined && ids.has(id);
+  const index = g.rows.findIndex((r) => r.id === g.selected);
+  return {
+    rows,
+    originals,
+    awaitingEdit: removed(g.awaitingEdit) ? undefined : g.awaitingEdit,
+    preview: removed(g.preview) ? originals[0]?.id : g.preview,
+    selected: removed(g.selected)
+      ? (g.rows.slice(index + 1).find(keep) ?? rows.at(-1))?.id
+      : g.selected,
   };
 }
 export function status(row: Row) {

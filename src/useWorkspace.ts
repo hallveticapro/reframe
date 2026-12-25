@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   addFiles,
   captureDefaults,
@@ -9,6 +9,7 @@ import {
   preferences,
   protectedContent,
   removePhoto,
+  removePhotos,
   scalable,
   usesRenderer,
   restores,
@@ -24,6 +25,34 @@ import { readPhoto } from "./photos";
 import { archive, describeError, finish, save, snapshot } from "./processing";
 
 import type { Job } from "./jobs";
+
+function useImportProgress(
+  next: Photo | undefined,
+  rows: Row[],
+  originals: Photo[],
+) {
+  const [started, setStarted] = useState<number>();
+  const active = !!next;
+  useEffect(() => {
+    if (!active) return setStarted(undefined);
+    const start = performance.now();
+    const timer = setTimeout(() => setStarted(start), 250);
+    return () => clearTimeout(timer);
+  }, [active]);
+  if (!next || started === undefined) return;
+  const photos = [...rows, ...originals];
+  const checked = photos.filter((p) => p.state !== "reading").length;
+  return {
+    stage: "open",
+    plan: ["open"],
+    started,
+    number: checked + 1,
+    total: photos.length,
+    file: next.file.name,
+    id: next.id,
+  } satisfies Job;
+}
+
 type Recovery = {
   gallery: Gallery;
   prefs: Preferences;
@@ -80,19 +109,26 @@ export function useWorkspace() {
   const { rows, originals } = gallery;
   const row = rows.find((r) => r.id === gallery.selected) || rows[0];
   const hasSource = restores(mode) || mode === "Inspect";
-  const sourceFor = (r: Row) => originals.find((p) => p.id === r.originalId);
+  const sources = useMemo(
+    () => new Map(originals.map((p) => [p.id, p])),
+    [originals],
+  );
+  const sourceFor = (r: Row) =>
+    r.originalId === undefined ? undefined : sources.get(r.originalId);
   const original = !hasSource
     ? undefined
     : row
       ? sourceFor(row)
-      : originals.find((p) => p.id === gallery.preview) || originals[0];
+      : (sources.get(gallery.preview ?? -1) ?? originals[0]);
   const paired = restores(mode) ? rows.filter((r) => r.originalId).length : 0;
 
   const batch = rows.length > 1;
   const busy = !!job;
-  const reading =
-    rows.some((r) => r.state === "reading") ||
-    (hasSource && originals.some((r) => r.state === "reading"));
+  const sourcePending = originals.find((r) => r.state === "reading");
+  const editPending = rows.find((r) => r.state === "reading");
+  const next = editPending ?? (hasSource ? sourcePending : undefined);
+  const reading = !!next;
+  const opening = useImportProgress(next, rows, hasSource ? originals : []);
   const finished = rows.flatMap((r) => (r.result ? [r.result.file] : []));
   const pending = rows.filter(
     (r) =>
@@ -120,8 +156,6 @@ export function useWorkspace() {
     batch && limit < prefs.scale ? smallest?.row : undefined;
   const canRun =
     !!pending.length && !reading && !sampleBusy && limit >= prefs.scale;
-  const sourcePending = originals.find((p) => p.state === "reading");
-  const editPending = rows.find((r) => r.state === "reading");
   function patch(id: number, change: Partial<Row>) {
     setGallery((g) => ({
       ...g,
@@ -315,9 +349,7 @@ export function useWorkspace() {
   function clearOriginals() {
     if (busy) return;
     remember("Originals removed");
-    setGallery((g) =>
-      g.originals.reduce((next, p) => removePhoto(next, p.id), g),
-    );
+    setGallery((g) => removePhotos(g, new Set(g.originals.map((p) => p.id))));
   }
   function clear() {
     if (busy) return;
@@ -447,7 +479,14 @@ export function useWorkspace() {
     }
   }
   function cancel() {
-    controller.current?.abort();
+    if (controller.current) return controller.current.abort();
+    if (!opening) return;
+    remember("Stopped reading photos. Undo to resume.");
+    setGallery((g) => {
+      const photos = hasSource ? [...g.rows, ...g.originals] : g.rows;
+      const pending = photos.filter((p) => p.state === "reading");
+      return removePhotos(g, new Set(pending.map((p) => p.id)));
+    });
   }
   async function share(file: File) {
     try {
@@ -463,7 +502,9 @@ export function useWorkspace() {
     originals,
     original,
     row,
-    job,
+    waitingOriginal:
+      original?.id === gallery.awaitingEdit ? original : undefined,
+    job: job ?? opening,
     busy,
     mode,
     prefs,

@@ -64,12 +64,7 @@ function App() {
   }
   const chooseOriginal = (id?: number, pairWith?: number) =>
     choose(true, id, pairWith);
-  const chooseEdit = (id?: number) =>
-    choose(
-      false,
-      id,
-      !row && originals.length === 1 ? original?.id : undefined,
-    );
+  const chooseEdit = (id?: number) => choose(false, id);
   useEffect(() => {
     function keyboard(e: KeyboardEvent) {
       if (
@@ -99,7 +94,7 @@ function App() {
       else if (key === "o") chooseEdit();
       else if (key === "m" && (row || original)) inspect();
       else if (key === "?") setPanel("help");
-      else if (key === "escape" && busy) s.cancel();
+      else if (key === "escape" && s.job) s.cancel();
       else return;
       e.preventDefault();
     }
@@ -168,7 +163,7 @@ function App() {
           <Stage
             row={row}
             rows={rows}
-            original={original}
+            original={s.waitingOriginal}
             mode={mode}
             busy={busy}
             job={s.job}

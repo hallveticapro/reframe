@@ -1,4 +1,5 @@
 export const steps = {
+  open: "Reading photos",
   render: "Rendering photo",
   encode: "Encoding image",
   check: "Checking image",

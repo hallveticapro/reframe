@@ -19,17 +19,21 @@ function Elapsed({ started }: { started: number }) {
 
 export function Progress({ job, cancel }: { job: Job; cancel: () => void }) {
   const { plan, stage, number, total, bytes: transfer } = job;
+  const opening = stage === "open";
+  const count = opening ? { done: number - 1, size: total } : transfer;
   const loading = stage === "read" && transfer;
   const title = loading ? "Loading tools" : steps[stage];
   const active = plan.indexOf(stage);
-  const order = total > 1 ? "Photo " + number + " of " + total : "";
+  const order = !opening && total > 1 ? "Photo " + number + " of " + total : "";
   const position = "Step " + (active + 1) + " of " + plan.length;
-  const detail = transfer
-    ? transfer.done === 0 && loading
-      ? bytes(transfer.size) + " download"
-      : bytes(transfer.done) + " of " + bytes(transfer.size)
-    : position;
-  const summary = [title, order].filter(Boolean).join(", ");
+  const detail = opening
+    ? number - 1 + " of " + total + " checked"
+    : transfer
+      ? transfer.done === 0 && loading
+        ? bytes(transfer.size) + " download"
+        : bytes(transfer.done) + " of " + bytes(transfer.size)
+      : position;
+  const summary = [title, opening ? detail : order].filter(Boolean).join(", ");
   useEffect(() => {
     const previous = document.title;
     document.title = summary + " · Reframe";
@@ -52,22 +56,22 @@ export function Progress({ job, cancel }: { job: Job; cancel: () => void }) {
           className="progress-track"
           role="progressbar"
           aria-label={
-            loading
-              ? "Metadata tools download"
-              : stage === "zip"
-                ? "ZIP progress"
-                : "Photo progress"
+            opening
+              ? title
+              : loading
+                ? "Metadata tools download"
+                : stage === "zip"
+                  ? "ZIP progress"
+                  : "Photo progress"
           }
           aria-valuemin={0}
-          aria-valuemax={transfer?.size ?? plan.length}
-          aria-valuenow={transfer?.done ?? active}
-          aria-valuetext={summary + ", " + detail}
+          aria-valuemax={count?.size ?? plan.length}
+          aria-valuenow={count?.done ?? active}
+          aria-valuetext={opening ? summary : summary + ", " + detail}
         >
-          {transfer ? (
-            <span data-state={!transfer.done ? "active" : undefined}>
-              <i
-                style={{ width: (100 * transfer.done) / transfer.size + "%" }}
-              />
+          {count ? (
+            <span data-state={!count.done ? "active" : undefined}>
+              <i style={{ width: (100 * count.done) / count.size + "%" }} />
             </span>
           ) : (
             plan.map((step, i) => (
@@ -92,19 +96,21 @@ export function Progress({ job, cancel }: { job: Job; cancel: () => void }) {
             {job.file}
           </span>
           <p className="helper">
-            {loading
-              ? "The tools load once per session. Your photos stay on this device."
-              : stage === "zip"
-                ? "You can still save individual photos if you cancel."
-                : total > 1
-                  ? "Cancelling keeps the photos already finished."
-                  : "Keep this tab open until processing finishes."}
+            {opening
+              ? "If you stop, photos already checked stay in the workspace."
+              : loading
+                ? "The tools load once per session. Your photos stay on this device."
+                : stage === "zip"
+                  ? "You can still save individual photos if you cancel."
+                  : total > 1
+                    ? "Cancelling keeps the photos already finished."
+                    : "Keep this tab open until processing finishes."}
           </p>
         </div>
       </div>
       <button onClick={cancel} className="secondary">
         <StopCircle />
-        Cancel
+        {opening ? "Stop reading" : "Cancel"}
       </button>
     </div>
   );

@@ -47,6 +47,7 @@ import {
   pair,
   preferences,
   removePhoto,
+  removePhotos,
   usesRenderer,
 } from "../src/model.ts";
 import { heif } from "../src/containers.ts";
@@ -394,5 +395,71 @@ test("metadata verification fails closed on missing or changed image bytes", () 
         assert(!samePayload([prefix, data], [prefix, data.slice(1)]));
       },
     ),
+  );
+});
+
+test("bulk removals preserve survivor order, drop stale results and never leave a dangling selection or pairing", () => {
+  fc.assert(
+    fc.property(
+      fc.array(fc.tuple(fc.boolean(), fc.boolean()), {
+        minLength: 1,
+        maxLength: 60,
+      }),
+      fc.nat(),
+      (actions, index) => {
+        const originals = actions.map((_, i) => photo(2 * i + 1, i + ".heic"));
+        const rows = actions.map((_, i) => {
+          const row = photo(2 * i + 2, i + ".jpg");
+          return {
+            ...row,
+            originalId: originals[i].id,
+            result: { file: row.file },
+            local: row.file,
+          };
+        });
+        const selected = index % actions.length;
+        const ids = new Set(
+          actions.flatMap(([dropSource, dropEdit], i) => [
+            ...(dropSource ? [originals[i].id] : []),
+            ...(dropEdit ? [rows[i].id] : []),
+          ]),
+        );
+        const starting = {
+          originals,
+          rows,
+          selected: rows[selected].id,
+          preview: originals[selected].id,
+        };
+        const next = removePhotos(starting, ids);
+        assert.deepEqual(
+          next.rows.map((r) => r.id),
+          rows.filter((r) => !ids.has(r.id)).map((r) => r.id),
+        );
+        assert.deepEqual(
+          next.originals,
+          originals.filter((p) => !ids.has(p.id)),
+        );
+        for (const row of next.rows) {
+          const old = rows[row.id / 2 - 1];
+          if (!ids.has(old.originalId)) assert.equal(row, old);
+          else {
+            assert.equal(row.originalId, undefined);
+            assert.equal(row.result, undefined);
+            assert.equal(row.local, undefined);
+          }
+        }
+        assert.equal(
+          next.selected,
+          (rows.slice(selected).find((r) => !ids.has(r.id)) ?? next.rows.at(-1))
+            ?.id,
+        );
+        assert.equal(
+          next.preview,
+          ids.has(starting.preview) ? next.originals[0]?.id : starting.preview,
+        );
+        assert.deepEqual(removePhotos(next, ids), next);
+      },
+    ),
+    { numRuns: 300 },
   );
 });
