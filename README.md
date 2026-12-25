@@ -57,7 +57,7 @@ Read [architecture](ARCHITECTURE.md), [release operations](docs/DEPLOYMENT.md), 
 
 ## Release evidence
 
-[Version 1.0.0](https://github.com/hallveticapro/reframe/tree/v1.0.0) runs at [reframe.ahall.dev](https://reframe.ahall.dev) behind Cloudflare Access. See the [deployment record](docs/DEPLOYMENT.md) for the digest, checks and outstanding verification. Synthetic downloads and screenshots are in docs/evidence. Verify them from the repository root with `sha256sum -c docs/evidence/SHA256SUMS`.
+[Version 1.0.1](https://github.com/hallveticapro/reframe/tree/v1.0.1) runs at [reframe.ahall.dev](https://reframe.ahall.dev) behind Cloudflare Access. See the [deployment record](docs/DEPLOYMENT.md) for the digest, checks and outstanding verification. Synthetic downloads and screenshots are in docs/evidence. Verify them from the repository root with `sha256sum -c docs/evidence/SHA256SUMS`.
 
 Run the isolated smoke test on a machine with the image already pulled.
 

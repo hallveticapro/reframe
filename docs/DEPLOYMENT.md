@@ -16,7 +16,7 @@ Update the Arcane project image to the next verified digest and redeploy with th
 
 ## Live record, 24 December 2026 Eastern
 
-First installation, no previous release. GitHub Actions [51716252697](https://github.com/hallveticapro/reframe/actions/runs/51716252697) published 1.0.0, latest and sha-71d829dca16d16138a512d9a991edc145b7d2a49 with the same digest. Arcane project reframe runs the following exact image.
+First installation, no previous release. GitHub Actions [51716252697](https://github.com/hallveticapro/reframe/actions/runs/51716252697) published 1.0.0, latest and sha-71d829dca16d16138a512d9a991edc145b7d2a49 with the same digest. Arcane project reframe initially ran the following image.
 
 ```
 ghcr.io/hallveticapro/reframe@sha256:379963654b803c6c879c5ed5626f5c738c96074818dacab46d567f703af950ec
@@ -27,3 +27,13 @@ Arcane pulled the SHA tag using its existing GHCR credentials. The running conta
 Cloudflare Access uses the same approved-email policy and identity provider as convert.ahall.dev. The CNAME is proxied to home.ahall.dev. NPM host 75 forwards to reframe:8080 and uses the existing wildcard certificate with HTTP/2 and forced SSL. DNS, validated TLS, HTTP 301 and HTTPS 302 to Access were observed publicly. Direct requests without an Access assertion returned 403 for the UI and capabilities. The signing key endpoint was reachable from the container.
 
 An administrator applied the 96 MiB body limit, 135-second send and read timeouts and disabled proxy request and response buffering. The NPM API returned the configured directives, Nginx configuration validation passed and origin health remained ready. The client caps combined files at 95 MiB. Authenticated public workflow verification remains pending an approved Google login.
+
+## 1.0.1 live release, 24 December 2026 Eastern
+
+[GitHub Actions 51721445811](https://github.com/hallveticapro/reframe/actions/runs/51721445811) verified and published revision `92f2e3c9cdabd695bd98c9bcc932adde81cb1926`. The original-first HEIC test covered camera, lens and capture date previews before processing with no upload. Arcane pulled the SHA tag and deployed the following digest on DT-10310.
+
+```
+ghcr.io/hallveticapro/reframe@sha256:461d3923889ed21d4f1f355f1a0292d1a52aa3b41912554159ae2c18564be753
+```
+
+The isolated Unraid image passed HEIF restoration, alpha and cleanup checks. The running image ID matched the registry digest, Arcane reported one healthy service and the HTTPS origin returned the release revision. Unsigned origin access returned 403 and public HTTPS redirected to Cloudflare Access. Authenticated public browser testing remains unverified. Roll back by restoring the 1.0.0 digest above in Arcane, deploying the project and verifying health and revision.
