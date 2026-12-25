@@ -231,7 +231,11 @@ export function useWorkspace() {
   }
   function undo() {
     if (!recovery || busy) return;
-    setPrefs({ ...recovery.prefs, theme: prefs.theme });
+    setPrefs({
+      ...recovery.prefs,
+      theme: prefs.theme,
+      shortcuts: prefs.shortcuts,
+    });
     setMode(recovery.mode);
     setPolicy(recovery.policy);
     setGallery(recovery.gallery);

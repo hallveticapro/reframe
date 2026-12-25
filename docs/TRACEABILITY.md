@@ -6,6 +6,7 @@
 
 | Scope | Implementation and evidence |
 |---|---|
+| U01, R01–04 | `tests/keyboard.mjs` verifies menu movement, dialog focus, IME isolation, typed search and a persisted shortcut opt-out in Chromium and WebKit. `tests/accessibility.mjs` audits 16 workspace states at three widths. `tests/mobile.mjs` and `tests/progress.mjs` check the fixed toolbar stays at the viewport edge. |
 | U01, B01, R01–04 | `jobs.ts`, `Progress.tsx` and the workers report completed steps, byte counts when known, current batch item and elapsed time. `tests/progress.mjs` holds a real engine download at half its decoded length, cancels it and retries a 1× copy in Chromium and WebKit. It also interrupts the second render in Chromium and checks the final ZIP. |
 | F01, U01 | `render.ts` uses the same seven shaders on a worker canvas where supported and on the page canvas otherwise. `tests/browser.mjs` compares decoded channels to the reference. `tests/resilience.mjs` exercises offline selection, cancellation and graphics failures on the fallback. |
 | C01–05, M01–03 | `parse.ts` requires nonempty, matching payloads and validates each PNG chunk checksum. The PNG writer skips the duplicate Perl checksum pass only when there are no chunks after image data except IEND. `tests/transfer.mjs` places camera details after IDAT, requires a manual review and verifies the GPS and serial removal, unchanged pixels and retained camera make. `tests/core.mjs` mutates pixels, profiles and chunk order. `tests/keep-size.mjs` verifies color profiles in JPEG, PNG and WebP, including translucent inputs. |

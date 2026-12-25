@@ -69,7 +69,7 @@ assert(await page.locator(".primary").isDisabled());
 assert(await page.locator(".capture").getByText("Fixture").isVisible());
 assert(await page.locator(".capture").getByText("Prime").isVisible());
 const compare = page.getByRole("button", {
-  name: "Metadata comparison",
+  name: "Details and metadata comparison",
   exact: true,
 });
 await compare.click();

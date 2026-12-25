@@ -68,7 +68,9 @@ test("default 3× and explicit 1× metadata-only keep rendering decisions separa
     assert(!usesRenderer(mode, 3));
 });
 test("only supported non-file preferences survive malformed storage", () => {
+  assert.equal(preferences('{"shortcuts":false}').shortcuts, false);
   for (const raw of [
+    '{"shortcuts":"false"}',
     "{",
     "null",
     "false",

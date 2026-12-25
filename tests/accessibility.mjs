@@ -82,6 +82,12 @@ try {
             dock.getBoundingClientRect().top + 0.5
         )
           failures.push(["Toolbar overlaps the workspace"]);
+        if (
+          dock &&
+          (scrollY !== 0 ||
+            Math.abs(dock.getBoundingClientRect().bottom - innerHeight) > 1)
+        )
+          failures.push(["Toolbar moved away from the viewport edge"]);
         return failures;
       });
       for (const defect of defects)
@@ -104,12 +110,37 @@ try {
     await button("Settings").click();
     await audit("settings");
     await page.keyboard.press("Escape");
-    await page
-      .getByLabel("Edited photos", { exact: true })
-      .setInputFiles("public/samples/cover.jpg");
+    await page.keyboard.press("?");
+    await audit("help");
+    await page.keyboard.press("Escape");
+    await button("Browser only").click();
+    await audit("privacy");
+    await page.keyboard.press("Escape");
+    const edits = page.getByLabel("Edited photos", { exact: true });
+    const originals = page.getByLabel("Original photos", { exact: true });
+    await originals.setInputFiles("public/samples/blue-hour.jpg");
+    await page.locator(".capture").waitFor();
+    await audit("original first");
+    await page.locator(".photo-link").click();
+    await audit("original library");
+    await page.keyboard.press("Escape");
+    await button("Clear all").click();
+    await audit("undo");
+    await edits.setInputFiles("public/samples/cover.jpg");
     await page.locator(".pair img").first().waitFor();
     await audit("photo");
+    await page.evaluate(() => {
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (message, ...args) {
+        if (message.scale)
+          window.startRender = () => post.call(this, message, ...args);
+        else post.call(this, message, ...args);
+      };
+    });
     await page.locator(".primary:enabled").click();
+    await page.getByRole("progressbar").waitFor();
+    await audit("processing");
+    await page.evaluate(() => window.startRender());
     await page.locator(".receipt").waitFor();
     await audit("finished");
     await button("View metadata").click();
@@ -123,6 +154,26 @@ try {
       ]);
     await page.locator(".strip .item").last().waitFor();
     await audit("batch");
+    await edits.setInputFiles([
+      "public/samples/cover.jpg",
+      "public/samples/lagoon.jpg",
+      "public/samples/blue-hour.jpg",
+    ]);
+    await page.locator(".primary:enabled").waitFor();
+    await page.locator(".batch-toolbar button").first().click();
+    await audit("batch review");
+    await page
+      .getByRole("searchbox", { name: "Search filenames" })
+      .fill("no matches");
+    await audit("empty search");
+    await page.keyboard.press("Escape");
+    await edits.setInputFiles({
+      name: "bad.png",
+      mimeType: "image/png",
+      buffer: Buffer.from([1, 2, 3]),
+    });
+    await page.locator(".file-problem").waitFor();
+    await audit("invalid photo");
     await context.close();
   }
 } finally {

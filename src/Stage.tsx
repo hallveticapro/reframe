@@ -38,6 +38,7 @@ type StageProps = {
   mode: Mode;
   busy: boolean;
   job?: Job;
+  shortcuts: boolean;
   sampleBusy: boolean;
   choose: (replace?: number) => void;
   add: (files: FileList) => void;
@@ -397,7 +398,12 @@ export function Stage(props: StageProps) {
                 </div>
               </div>
             ) : (
-              <Viewer key={row.id} row={row} inspect={inspect} />
+              <Viewer
+                key={row.id}
+                row={row}
+                inspect={inspect}
+                shortcuts={props.shortcuts}
+              />
             )}
           </>
         ) : (

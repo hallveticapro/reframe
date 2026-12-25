@@ -32,6 +32,7 @@ export const sameRender = (a: RenderOptions, b: RenderOptions) =>
 export type Preferences = RenderOptions & {
   location: boolean;
   naming: boolean;
+  shortcuts: boolean;
   theme: "Light" | "Dark" | "System";
 };
 export const defaults: Preferences = {
@@ -40,6 +41,7 @@ export const defaults: Preferences = {
   quality: 95,
   location: true,
   naming: false,
+  shortcuts: true,
   theme: "System",
 };
 export function preferences(stored: string | null): Preferences {
@@ -59,6 +61,7 @@ export function preferences(stored: string | null): Preferences {
       prefs.quality = p.quality;
     if (typeof p.location === "boolean") prefs.location = p.location;
     if (typeof p.naming === "boolean") prefs.naming = p.naming;
+    if (typeof p.shortcuts === "boolean") prefs.shortcuts = p.shortcuts;
     if (["Light", "Dark", "System"].includes(p.theme)) prefs.theme = p.theme;
   } catch {}
   return prefs;

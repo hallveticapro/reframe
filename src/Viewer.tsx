@@ -15,7 +15,7 @@ import {
   Plus,
   Scan,
 } from "lucide-react";
-import { Dialog, IconButton, useFileUrl } from "./ui";
+import { commandKey, Dialog, IconButton, useFileUrl } from "./ui";
 import { dimensions, type Row } from "./model";
 
 type Point = { x: number; y: number };
@@ -23,7 +23,15 @@ const origin = { x: 0, y: 0 };
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
 type View = "Edited" | "Split" | "Finished";
-export function Viewer({ row, inspect }: { row: Row; inspect: () => void }) {
+export function Viewer({
+  row,
+  inspect,
+  shortcuts,
+}: {
+  row: Row;
+  inspect: () => void;
+  shortcuts: boolean;
+}) {
   const [expanded, setExpanded] = useState(false);
   const [zoom, setZoom] = useState(0);
   const [position, setPosition] = useState(origin);
@@ -93,17 +101,10 @@ export function Viewer({ row, inspect }: { row: Row; inspect: () => void }) {
   }, [row.result]);
   useEffect(() => {
     const key = (e: globalThis.KeyboardEvent) => {
-      if (
-        e.defaultPrevented ||
-        e.altKey ||
-        e.metaKey ||
-        e.ctrlKey ||
-        document.querySelector("dialog[open]:not(.full-view)") ||
-        (e.target instanceof Element &&
-          e.target.closest("input,select,textarea,[contenteditable]"))
-      )
+      const pressed = commandKey(e, shortcuts);
+      if (!pressed || document.querySelector("dialog[open]:not(.full-view)"))
         return;
-      switch (e.key.toLowerCase()) {
+      switch (pressed) {
         case "f":
           setExpanded(!expanded);
           break;

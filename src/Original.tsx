@@ -140,7 +140,7 @@ export function Original({
             {original && (
               <button
                 className="original-details"
-                aria-label="Metadata comparison"
+                aria-label="Details and metadata comparison"
                 title="Metadata comparison"
                 onClick={inspect}
               >

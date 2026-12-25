@@ -167,6 +167,12 @@ export function Settings({
           disabled={busy}
           onChange={(location) => change({ location })}
         />
+        <Toggle
+          label="Single-key shortcuts"
+          detail="Use O to choose edits, M for metadata and F for full view."
+          checked={prefs.shortcuts}
+          onChange={(shortcuts) => change({ shortcuts })}
+        />
         <p className="note">
           <Monitor />
           These preferences, scale, format and quality stay on this device.
@@ -243,8 +249,13 @@ export function Help({ onClose }: { onClose: () => void }) {
           </a>
         </p>
         <h3>Keyboard shortcuts</h3>
+        <p>
+          Turn off single-key shortcuts in Settings. Arrow keys, paste and
+          Escape still work.
+        </p>
         <dl className="shortcuts">
           {[
+            ["Open help", "?"],
             ["Choose edits", "O"],
             ["Paste photos", "⌘ / Ctrl + V"],
             ["Previous or next photo", "←   →"],

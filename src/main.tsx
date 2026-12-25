@@ -9,7 +9,7 @@ import { Original, OriginalLibrary } from "./Original";
 import { SiteFooter } from "./Site";
 import { Stage } from "./Stage";
 import { editedTypes, modes, originalTypes, restores } from "./model";
-import { IconButton } from "./ui";
+import { commandKey, IconButton } from "./ui";
 import { useWorkspace } from "./useWorkspace";
 import "@fontsource-variable/dm-sans/wght.css";
 import "./style.css";
@@ -68,22 +68,14 @@ function App() {
   const chooseEdit = (id?: number) => choose(false, id);
   useEffect(() => {
     function keyboard(e: KeyboardEvent) {
+      const key = commandKey(e, prefs.shortcuts);
       if (
-        e.defaultPrevented ||
+        !key ||
         panel ||
-        document.querySelector(
-          "dialog[open],[aria-expanded=true].menu-toggle",
-        ) ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.altKey ||
-        (e.target instanceof Element &&
-          e.target.closest(
-            "input,select,textarea,[contenteditable],[role=slider]",
-          ))
+        document.querySelector("dialog[open]") ||
+        (e.target instanceof Element && e.target.closest("[role=slider]"))
       )
         return;
-      const key = e.key.toLowerCase();
       const index = rows.findIndex((r) => r.id === row?.id);
       const next =
         key === "arrowleft"
@@ -168,6 +160,7 @@ function App() {
             mode={mode}
             busy={busy}
             job={s.job}
+            shortcuts={prefs.shortcuts}
             sampleBusy={s.sampleBusy}
             sample={s.sample}
             choose={chooseEdit}

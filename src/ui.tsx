@@ -19,6 +19,23 @@ import {
 } from "lucide-react";
 import { fileType, type Photo } from "./model";
 
+export function commandKey(event: KeyboardEvent, shortcuts: boolean) {
+  if (
+    event.defaultPrevented ||
+    event.isComposing ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey ||
+    (!shortcuts && event.key.length === 1) ||
+    (event.repeat && ["f", "o", "m", "?"].includes(event.key.toLowerCase())) ||
+    (event.target instanceof Element &&
+      event.target.closest("input,select,textarea,[contenteditable]")) ||
+    document.querySelector(".menu-toggle[aria-expanded=true]")
+  )
+    return;
+  return event.key.toLowerCase();
+}
+
 export function useFileUrl(file?: Blob) {
   const [url, setUrl] = useState("");
   useLayoutEffect(() => {
@@ -150,15 +167,17 @@ export function Toggle({
   disabled?: boolean;
   onChange: (value: boolean) => void;
 }) {
+  const description = useId();
   return (
     <label className="toggle">
       <span>
         {label}
-        {detail && <small>{detail}</small>}
+        {detail && <small id={description}>{detail}</small>}
       </span>
       <input
         type="checkbox"
         role="switch"
+        aria-describedby={detail ? description : undefined}
         aria-label={label}
         checked={checked}
         disabled={disabled}
@@ -232,6 +251,19 @@ export function Popover({
   const wrapper = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const focusOnOpen = useRef<"Home" | "End" | null>(null);
+  function moveFocus(key: string) {
+    const items = Array.from(
+      menu.current!.querySelectorAll<HTMLButtonElement>("button:enabled"),
+    ).filter((item) => item.getClientRects().length);
+    if (!items.length) return;
+    const current = items.findIndex((item) => item === document.activeElement);
+    if (key === "Home" || key === "End")
+      items.at(key === "Home" ? 0 : -1)?.focus();
+    else if (key === "ArrowDown") items[(current + 1) % items.length].focus();
+    else items.at(current <= 0 ? -1 : current - 1)?.focus();
+  }
+
   const id = useId();
   useLayoutEffect(() => {
     if (!open) return;
@@ -252,6 +284,10 @@ export function Popover({
       el.style.maxHeight = Math.max(72, up ? above : below) + "px";
     };
     position();
+    if (focusOnOpen.current) {
+      moveFocus(focusOnOpen.current);
+      focusOnOpen.current = null;
+    }
     window.addEventListener("resize", position);
     document.addEventListener("scroll", position, true);
     return () => {
@@ -277,7 +313,20 @@ export function Popover({
       ref={wrapper}
       className="popover"
       onKeyDown={(e) => {
-        if (open && e.key === "Escape") {
+        if (e.ctrlKey || e.metaKey || e.altKey || e.nativeEvent.isComposing)
+          return;
+        if (
+          e.key === "ArrowDown" ||
+          e.key === "ArrowUp" ||
+          (open && (e.key === "Home" || e.key === "End"))
+        ) {
+          e.preventDefault();
+          if (open) moveFocus(e.key);
+          else {
+            focusOnOpen.current = e.key === "ArrowUp" ? "End" : "Home";
+            setOpen(true);
+          }
+        } else if (open && e.key === "Escape") {
           e.stopPropagation();
           setOpen(false);
           button.current?.focus();
