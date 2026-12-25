@@ -1,0 +1,18 @@
+services:
+  reframe:
+    image: ${IMAGE:-reframe:1.0.0}
+    build: .
+    container_name: reframe
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=1g,mode=1777"]
+    mem_limit: 3g
+    cpus: 2
+    pids_limit: 128
+    stop_grace_period: 130s
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8080}
+      MAX_REQUEST_MIB: ${MAX_REQUEST_MIB:-260}

@@ -1,0 +1,406 @@
+:root {
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  --bg: #f4f5f1;
+  --panel: #fff;
+  --text: #20241d;
+  --muted: #60665e;
+  --border: #d8dcd3;
+  --accent: #c1ef66;
+  --ink: #17250a;
+  --soft: #edf1e9;
+  --marked: #455f1c;
+  color-scheme: light;
+}
+:root[data-theme="Dark"] {
+  --bg: #141615;
+  --panel: #1e211f;
+  --text: #f2f4ec;
+  --muted: #adb3a9;
+  --border: #383d38;
+  --soft: #292d29;
+  --marked: #c1ef66;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+dialog {
+  background: var(--bg);
+  color: var(--text);
+}
+header,
+nav,
+.brand,
+.title,
+h2,
+label,
+.line,
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+header {
+  padding: 16px 5vw;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+.brand {
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  accent-color: var(--marked);
+  min-height: 44px;
+  max-width: 100%;
+}
+button,
+select {
+  border: 0;
+  background: none;
+  font-weight: 550;
+  padding: 0 14px;
+  border-radius: 10px;
+}
+select {
+  appearance: none;
+  padding-right: 38px;
+  background:
+    linear-gradient(45deg, transparent 49%, currentColor 50%) right 18px
+      center/5px 5px no-repeat,
+    linear-gradient(-45deg, transparent 49%, currentColor 50%) right 13px
+      center/5px 5px no-repeat;
+  background-color: var(--soft);
+}
+nav select {
+  background-color: transparent;
+}
+button:hover {
+  background: var(--soft);
+}
+:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+main {
+  max-width: 1220px;
+  margin: auto;
+  padding: 32px 40px 80px;
+}
+.title {
+  margin: 0 0 24px;
+}
+h1 {
+  font-size: 32px;
+  letter-spacing: -1.4px;
+  margin: 0;
+}
+small,
+p,
+.empty span,
+.info {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 14px;
+}
+.title small:before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #79af3b;
+  margin-right: 8px;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 348px;
+  gap: 24px;
+}
+aside,
+section {
+  min-width: 0;
+}
+.card,
+.stage,
+dialog,
+.item,
+section details {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 23px;
+}
+.stage {
+  padding: 12px;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.stage:not(:only-child) {
+  min-height: 0;
+}
+.empty {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  min-height: 480px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  border: 1.5px dashed var(--border);
+  border-radius: 13px;
+  background: radial-gradient(var(--border) 0.7px, transparent 0.8px) 0 0/18px
+    18px;
+}
+.empty strong {
+  font-size: 24px;
+  letter-spacing: -0.9px;
+}
+.empty b,
+.primary {
+  background: var(--accent);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 14px 26px;
+  font-weight: 650;
+}
+.empty b {
+  margin: 15px 0 5px;
+  background: var(--text);
+  color: var(--panel);
+}
+h2 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -0.4px;
+}
+h2 small,
+em {
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: var(--soft);
+  font-size: 13px;
+  font-style: normal;
+}
+.card,
+aside > .donor {
+  margin-bottom: 16px;
+}
+p {
+  margin: 10px 0 18px;
+}
+.donor,
+.item,
+.primary,
+.card > select {
+  width: 100%;
+  border: 1px solid var(--border);
+}
+.primary {
+  border: 0;
+  font-size: 16px;
+  min-height: 56px;
+}
+.primary:hover {
+  background: #acd94e;
+}
+.scales {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  background: var(--soft);
+  padding: 4px;
+  border-radius: 12px;
+  margin: 18px 0;
+}
+.selected,
+.selected:hover {
+  background: var(--panel);
+  box-shadow: 0 1px 5px #0002;
+  color: var(--marked);
+}
+label {
+  margin: 12px 0;
+}
+label select {
+  min-width: 116px;
+}
+summary {
+  cursor: pointer;
+  padding: 12px 0;
+  min-height: 44px;
+}
+.card details {
+  border-top: 1px solid var(--border);
+  margin-bottom: -10px;
+}
+dialog {
+  width: min(420px, 95%);
+}
+dialog::backdrop {
+  background: #0007;
+}
+.viewport {
+  overflow: auto;
+  max-height: 60vh;
+  background: var(--soft);
+  border-radius: 12px;
+}
+.pair {
+  position: relative;
+  margin: auto;
+}
+.pair img {
+  width: 100%;
+  display: block;
+}
+.over {
+  position: absolute;
+  inset: 0;
+}
+.line {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.info,
+.item,
+aside,
+pre,
+td,
+th {
+  overflow-wrap: anywhere;
+}
+.item,
+section details {
+  margin-top: 10px;
+  padding: 12px;
+  text-align: left;
+}
+.active {
+  border-color: var(--marked);
+}
+.info {
+  text-align: center;
+  padding: 12px;
+}
+table {
+  table-layout: fixed;
+  width: 100%;
+  font-size: 12px;
+}
+td {
+  border-top: 1px solid var(--border);
+}
+pre {
+  white-space: pre-wrap;
+}
+input[type="checkbox"] {
+  width: 20px;
+}
+aside > button {
+  margin-top: 10px;
+}
+@media (max-width: 800px) {
+  main {
+    padding: 20px 14px 110px;
+  }
+  .workspace {
+    display: block;
+  }
+  .stage {
+    min-height: 0;
+  }
+  .empty {
+    min-height: 300px;
+  }
+  .empty svg {
+    width: 100px;
+    height: 85px;
+  }
+  .empty span {
+    font-size: 13px;
+  }
+  .empty b {
+    margin: 4px;
+  }
+  section {
+    margin-bottom: 16px;
+  }
+  header {
+    padding: 10px 12px;
+  }
+  .brand {
+    font-size: 19px;
+    gap: 6px;
+  }
+  nav {
+    gap: 0;
+    font-size: 13px;
+  }
+  nav select {
+    max-width: 132px;
+    padding-left: 4px;
+  }
+  nav button {
+    padding: 4px;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  .title {
+    margin-bottom: 14px;
+  }
+  .action {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: var(--bg);
+    z-index: 2;
+  }
+  .card {
+    padding: 17px;
+  }
+  .card p {
+    margin-bottom: 12px;
+  }
+  .line {
+    gap: 0;
+  }
+  .line button {
+    padding: 0 8px;
+  }
+}
+.tools {
+  color: var(--muted);
+}
+nav button {
+  white-space: nowrap;
+}
+nav select {
+  background-color: var(--soft);
+}
+@media (max-width: 800px) {
+  .tools {
+    display: none;
+  }
+  nav select {
+    max-width: 132px;
+  }
+  nav {
+    gap: 5px;
+  }
+}

@@ -1,7 +1,12 @@
-import io, zipfile, subprocess, json
+import io
+import json
+import subprocess
+import zipfile
+
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
+
 from server import app, origin
 
 client = TestClient(app, base_url=origin)

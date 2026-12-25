@@ -1,0 +1,120 @@
+const crc = Array.from({ length: 256 }, (_, c) => {
+  for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+  return c;
+});
+export function inspect(b: Uint8Array) {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength),
+    n = b.length;
+  const str = (i: number, l: number) =>
+    String.fromCharCode(...b.subarray(i, i + l));
+  const check = (ok: boolean) => {
+    if (!ok)
+      throw Error(
+        "Invalid or incomplete photo. Choose a static PNG, JPEG or WebP.",
+      );
+  };
+  let w = 0,
+    h = 0,
+    containers = 0,
+    format = "",
+    pixels = 0;
+  if (str(0, 8) === "\x89PNG\r\n\x1a\n") {
+    format = "png";
+    let i = 8,
+      end = false;
+    while (i < n) {
+      const len = v.getUint32(i),
+        t = str(i + 4, 4),
+        next = i + 12 + len;
+      check(next <= n && !end);
+      let c = -1;
+      for (let j = i + 4; j < next - 4; j++)
+        c = crc[(c ^ b[j]) & 255] ^ (c >>> 8);
+      check(~c >>> 0 === v.getUint32(next - 4));
+      if (i === 8) {
+        check(t === "IHDR" && len === 13);
+        w = v.getUint32(i + 8);
+        h = v.getUint32(i + 12);
+      } else check(t !== "IHDR");
+      if (t === "acTL") throw Error("Animated PNG is unsupported");
+      if (t === "caBX") containers++;
+      if (t === "IDAT") pixels += len;
+      if (t === "IEND") {
+        check(len === 0);
+        end = true;
+      }
+      i = next;
+    }
+    check(end);
+  } else if (str(0, 2) === "\xff\xd8") {
+    format = "jpg";
+    let i = 2,
+      scan = false,
+      end = false;
+    while (i < n) {
+      if (scan && b[i] !== 255) {
+        i++;
+        continue;
+      }
+      check(b[i++] === 255);
+      while (b[i] === 255) i++;
+      const m = b[i++];
+      if (scan && (m === 0 || (m >= 208 && m <= 215))) continue;
+      if (m === 217) {
+        end = true;
+        break;
+      }
+      const len = v.getUint16(i);
+      check(len >= 2 && i + len <= n);
+      if ([192, 193, 194].includes(m)) {
+        check(!w && len >= 8);
+        h = v.getUint16(i + 3);
+        w = v.getUint16(i + 5);
+      }
+      if (m === 235 && str(i + 2, 2) === "JP") containers++;
+      if (m === 226 && str(i + 2, 4) === "MPF\0")
+        throw Error("Multiple images detected. Choose one still.");
+      scan = m === 218;
+      if (scan) pixels++;
+      i += len;
+    }
+    check(end && i === n);
+  } else if (str(0, 4) === "RIFF" && str(8, 4) === "WEBP") {
+    format = "webp";
+    check(v.getUint32(4, true) + 8 === n);
+    for (let i = 12; i < n;) {
+      const t = str(i, 4),
+        l = v.getUint32(i + 4, true),
+        d = i + 8;
+      i = d + l + (l % 2);
+      check(i <= n);
+      if (t === "C2PA") containers++;
+      if (t === "ANIM" || t === "ANMF" || (t === "VP8X" && b[d] & 2))
+        throw Error("Animated WebP is unsupported");
+      if (t === "VP8 ") {
+        check(l >= 10);
+        w = v.getUint16(d + 6, true) & 16383;
+        h = v.getUint16(d + 8, true) & 16383;
+        pixels++;
+      }
+      if (t === "VP8L") {
+        check(l >= 5);
+        const x = v.getUint32(d + 1, true);
+        w = 1 + (x & 16383);
+        h = 1 + ((x >>> 14) & 16383);
+        pixels++;
+      }
+    }
+    check(pixels === 1);
+  }
+  check(!!(w && h && pixels));
+  if (w * h > 60000000) throw Error("Image exceeds 60 megapixels");
+  const hint = "c2pa.signature";
+  let found = false;
+  for (let i = b.indexOf(99); i !== -1; i = b.indexOf(99, i + 1))
+    if (b[i + 1] === 50 && str(i, hint.length) === hint) {
+      found = true;
+      break;
+    }
+  return { w, h, format, containers, hint: found };
+}
