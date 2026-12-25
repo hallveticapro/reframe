@@ -25,6 +25,7 @@ import {
 } from "./model";
 import { Dialog, Popover, Thumbnail } from "./ui";
 import { suggest } from "./similarity";
+import { PhotoList } from "./PhotoList";
 import { DropArea } from "./DropArea";
 
 type Props = {
@@ -369,49 +370,57 @@ export function OriginalLibrary({
             </div>
           </div>
         )}
-        {originals.map((photo) => {
-          const assigned = assignments.get(photo.id);
-          const taken = assigned && assigned.id !== row?.id;
-          const active = original?.id === photo.id;
-          const info = [camera(photo.tags), captureTime(photo.tags)]
-            .filter(Boolean)
-            .join(" · ");
-          return (
-            <div className="library-row" key={photo.id}>
-              <button
-                className="list-choice"
-                aria-pressed={active}
-                disabled={!!taken || !!photo.problem}
-                onClick={() => {
-                  assign(photo.id);
-                  onClose();
-                }}
-              >
-                <Thumbnail photo={photo} />
-                <span>
-                  <strong className="truncate">{photo.file.name}</strong>
-                  <small>
-                    {taken
-                      ? "Paired with " + assigned.file.name
-                      : photo.problem || info || fileType(photo)}
-                  </small>
-                </span>
-                {active && <Link />}
-              </button>
-              <button
-                className="icon-button"
-                title="Remove original"
-                aria-label={"Remove " + photo.file.name}
-                onClick={() => {
-                  remove(photo.id);
-                  if (originals.length === 1) onClose();
-                }}
-              >
-                <Trash2 />
-              </button>
-            </div>
-          );
-        })}
+        <PhotoList
+          photos={originals}
+          related={(photo) => assignments.get(photo.id)?.file.name}
+          filters={{
+            Available: (photo) => !assignments.has(photo.id) && !photo.problem,
+          }}
+        >
+          {(photo) => {
+            const assigned = assignments.get(photo.id);
+            const taken = assigned && assigned.id !== row?.id;
+            const active = original?.id === photo.id;
+            const info = [camera(photo.tags), captureTime(photo.tags)]
+              .filter(Boolean)
+              .join(" · ");
+            return (
+              <div className="library-row" key={photo.id}>
+                <button
+                  className="list-choice"
+                  aria-pressed={active}
+                  disabled={!!taken || !!photo.problem}
+                  onClick={() => {
+                    assign(photo.id);
+                    onClose();
+                  }}
+                >
+                  <Thumbnail photo={photo} />
+                  <span>
+                    <strong className="truncate">{photo.file.name}</strong>
+                    <small>
+                      {taken
+                        ? "Paired with " + assigned.file.name
+                        : photo.problem || info || fileType(photo)}
+                    </small>
+                  </span>
+                  {active && <Link />}
+                </button>
+                <button
+                  className="icon-button"
+                  title="Remove original"
+                  aria-label={"Remove " + photo.file.name}
+                  onClick={() => {
+                    remove(photo.id);
+                    if (originals.length === 1) onClose();
+                  }}
+                >
+                  <Trash2 />
+                </button>
+              </div>
+            );
+          }}
+        </PhotoList>
       </div>
       {undo && (
         <button className="plain wide" onClick={undo}>

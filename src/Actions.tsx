@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -23,10 +23,12 @@ import {
   MiB,
   status,
   type Row,
+  restores,
   verifiedFields,
   protectedContent,
 } from "./model";
-import { Dialog, Thumbnail } from "./ui";
+import { Dialog, IconButton, Thumbnail } from "./ui";
+import { PhotoList } from "./PhotoList";
 import { Progress } from "./Progress";
 import { steps } from "./jobs";
 import { save } from "./processing";
@@ -354,6 +356,15 @@ export function BatchReview({
   confirm?: boolean;
 }) {
   const copies = s.pending.filter((r) => !r.originalId).length;
+  const [latest, setLatest] = useState<File>();
+  const issue = (r: Row) =>
+    !!(
+      r.problem ||
+      r.error ||
+      r.result?.report?.status === "partial" ||
+      protectedContent(r) ||
+      (restores(s.mode) && s.sourceFor(r)?.problem)
+    );
   return (
     <Dialog
       title={confirm ? "Review unchanged copies" : "Review batch"}
@@ -374,43 +385,83 @@ export function BatchReview({
             Select a photo to pair it or remove it from the batch.
           </p>
         )}
-        {s.rows.map((r) => {
-          const description = batchDescription(s, r);
-          return (
-            <button
-              className="list-choice"
-              key={r.id}
-              onClick={() => {
-                s.select(r.id);
-                onClose();
-              }}
-            >
-              <Thumbnail photo={r} />
-              <span>
-                <strong className="truncate">{r.file.name}</strong>
-                <small className="truncate">{description}</small>
-                <small>
-                  {r.result && r.result.report?.status !== "partial"
-                    ? s.saveRequested(r.result.file)
-                      ? "Save requested"
-                      : "Not saved yet"
-                    : s.job?.id === r.id
-                      ? steps[s.job.stage]
-                      : status(r)}
-                </small>
-              </span>
-              {r.error ||
-              r.problem ||
-              r.result?.report?.status === "partial" ? (
-                <AlertTriangle />
-              ) : r.result ? (
-                <CheckCircle2 />
-              ) : (
-                <ChevronRight />
-              )}
-            </button>
-          );
-        })}
+        <PhotoList
+          photos={s.rows}
+          related={(r) => s.sourceFor(r)?.file.name}
+          filters={{
+            Unpaired: (r) => restores(s.mode) && !r.originalId,
+            Issues: issue,
+          }}
+        >
+          {(r) => {
+            const description = batchDescription(s, r);
+            const file = r.result?.file;
+            const saved = file && s.saveRequested(file);
+            const problem = issue(r);
+            const state = problem
+              ? "Needs attention"
+              : file
+                ? saved
+                  ? "Save requested"
+                  : "Ready to save"
+                : s.job?.id === r.id
+                  ? steps[s.job.stage]
+                  : s.mode === "Restore" && !r.originalId
+                    ? "Skipped"
+                    : status(r);
+            return (
+              <div className="library-row" key={r.id}>
+                <button
+                  className="list-choice"
+                  aria-current={r.id === s.row?.id}
+                  onClick={() => {
+                    s.select(r.id);
+                    onClose();
+                  }}
+                >
+                  <Thumbnail photo={r} />
+                  <span>
+                    <strong className="truncate" title={r.file.name}>
+                      {r.file.name}
+                    </strong>
+                    {description && (
+                      <small className="truncate" title={description}>
+                        {description}
+                      </small>
+                    )}
+                    <small
+                      className={
+                        problem ? "problem-label" : file ? "verified-label" : ""
+                      }
+                    >
+                      {problem ? (
+                        <AlertTriangle />
+                      ) : file ? (
+                        <CheckCircle2 />
+                      ) : null}
+                      {state}
+                    </small>
+                  </span>
+                  {!file || problem ? <ChevronRight /> : null}
+                </button>
+                {file && !problem && (
+                  <IconButton
+                    icon={Download}
+                    label={"Save " + file.name}
+                    disabled={s.busy}
+                    onClick={() => {
+                      s.savePhoto(file);
+                      setLatest(file);
+                    }}
+                  />
+                )}
+              </div>
+            );
+          }}
+        </PhotoList>
+        <span className="sr-only" role="status">
+          {latest && "Save requested for " + latest.name}
+        </span>
       </div>
       <div className="dialog-actions">
         {confirm ? (

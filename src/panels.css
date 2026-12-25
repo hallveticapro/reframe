@@ -597,9 +597,51 @@ kbd {
 .library-row {
   gap: 3px;
 }
-.list-choice[aria-pressed="true"] {
-  background: var(--surface);
+.library-row .list-choice {
+  min-width: 0;
+  flex: 1;
+}
+.list-choice:is([aria-pressed="true"], [aria-current="true"]) {
+  background: var(--selected);
   border-color: var(--selected-edge);
+}
+.list-choice .problem-label,
+.list-choice .verified-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--warning);
+}
+.list-choice .verified-label {
+  color: var(--ok);
+}
+.list-choice small svg {
+  width: 14px;
+  height: 14px;
+}
+.collection-controls {
+  display: grid;
+  gap: 10px;
+  background: var(--panel);
+}
+.collection-controls .search {
+  max-width: none;
+}
+.collection-controls .meta-filter {
+  flex-wrap: wrap;
+}
+.empty-search {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+@media (min-height: 600px) {
+  .collection-controls {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-block: 7px;
+  }
 }
 .list-choice > span:nth-child(2) {
   line-height: 1.45;

@@ -13,6 +13,7 @@ import {
   CircleAlert,
   Image,
   LoaderCircle,
+  Search,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -106,6 +107,34 @@ export function Select({
       </select>
       <ChevronDown aria-hidden="true" />
     </span>
+  );
+}
+export function SearchField({
+  label,
+  placeholder = label,
+  value,
+  onChange,
+}: {
+  label: string;
+  placeholder?: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="search">
+      <Search />
+      <input
+        type="search"
+        placeholder={placeholder}
+        aria-label={label}
+        value={value}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
   );
 }
 export function Toggle({

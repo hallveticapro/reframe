@@ -6,12 +6,11 @@ import {
   EyeOff,
   FileJson,
   LockKeyhole,
-  Search,
   ShieldCheck,
 } from "lucide-react";
 import { comparison, isIdentifier, isLocation } from "./details";
 import { type Photo, type Row, verifiedFields } from "./model";
-import { Dialog, Thumbnail } from "./ui";
+import { Dialog, SearchField, Thumbnail } from "./ui";
 
 type Props = {
   original?: Photo;
@@ -105,16 +104,12 @@ export function Metadata({
           </p>
         )}
         <div className="meta-search">
-          <label className="search">
-            <Search />
-            <input
-              type="search"
-              placeholder="Search fields or values"
-              aria-label="Search metadata"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
+          <SearchField
+            placeholder="Search fields or values"
+            label="Search metadata"
+            value={query}
+            onChange={setQuery}
+          />
           {privateFields && (
             <button
               aria-pressed={reveal}
