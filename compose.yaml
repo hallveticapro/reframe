@@ -1,6 +1,6 @@
 services:
   reframe:
-    image: ${IMAGE:-reframe:1.0.0}
+    image: ${IMAGE:-reframe:1.1.0}
     build: .
     container_name: reframe
     restart: unless-stopped

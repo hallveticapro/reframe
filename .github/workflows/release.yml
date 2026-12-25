@@ -26,20 +26,23 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y libimage-exiftool-perl
           pip install -r requirements.txt pytest httpx ruff
-          ruff check --select E4,E7,E9,F server.py tests
+          ruff check --select E4,E7,E9,F capture.py server.py tests
           npm ci
           npm audit --audit-level=high
+          npm run lint
           npm test
           npm run build
           python -m pytest -q
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
       - run: |
           docker build --provenance=false --platform linux/amd64 --build-arg REVISION=$GITHUB_SHA --label org.opencontainers.image.source=https://github.com/hallveticapro/reframe -t "$IMAGE:sha-$GITHUB_SHA" .
           IMAGE="$IMAGE:sha-$GITHUB_SHA" docker compose up -d --no-build --wait
           curl -fsS http://localhost:8080/api/health
-          node tests/browser.mjs
-          node tests/pair.mjs
-          node tests/theme.mjs
+          npm run test:browser
+          npm run test:webkit
+          docker run --rm -i --network none --read-only --cap-drop ALL --security-opt no-new-privileges=true \
+            --memory 3g --cpus 2 --pids-limit 128 --tmpfs /tmp:rw,noexec,nosuid,nodev,size=1g,mode=1777 \
+            "$IMAGE:sha-$GITHUB_SHA" sh -c 'uvicorn server:app --port 8080 --no-access-log & python -' <tests/offline.py
       - uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8
         with:
           image-ref: ghcr.io/hallveticapro/reframe:sha-${{ github.sha }}

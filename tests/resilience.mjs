@@ -6,6 +6,9 @@ const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
 });
 const page = await browser.newPage();
+page.setDefaultTimeout(15000);
+const errorMessages = [];
+page.on("pageerror", (e) => errorMessages.push(e.message));
 const base = process.env.BASE || "http://localhost:8080";
 await page.goto(base);
 const files = page.locator("input[type=file]").first();
@@ -26,9 +29,17 @@ const file = async (name) => ({
   ),
 });
 const action = page.locator(".primary");
+await page.evaluate(() => {
+  const encode = HTMLCanvasElement.prototype.toBlob;
+  HTMLCanvasElement.prototype.toBlob = function (done, ...args) {
+    if (this.width === 153)
+      window.setTimeout(() => encode.call(this, done, ...args), 600);
+    else encode.call(this, done, ...args);
+  };
+});
 await files.setInputFiles(await file("one.png"));
 await action.click();
-await page.evaluate(() => document.querySelector(".primary").click());
+await page.getByRole("button", { name: "Cancel", exact: true }).click();
 await page.getByText("Cancelled", { exact: true }).first().waitFor();
 await page.reload();
 await page.evaluate(() => {
@@ -44,6 +55,44 @@ await page
   .first()
   .waitFor();
 assert.equal(await page.locator(".over").count(), 0);
+for (const failure of ["loss", "memory"]) {
+  await page.reload();
+  await files.setInputFiles(await file("retry.png"));
+  await page.locator(".pair img").waitFor();
+  await page.evaluate((type) => {
+    if (type === "memory") {
+      const original = WebGLRenderingContext.prototype.getError;
+      WebGLRenderingContext.prototype.getError = function () {
+        WebGLRenderingContext.prototype.getError = original;
+        return this.OUT_OF_MEMORY;
+      };
+    } else {
+      const original = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (callback, ...args) {
+        HTMLCanvasElement.prototype.toBlob = original;
+        original.call(
+          this,
+          (blob) => {
+            this.getContext("webgl")
+              .getExtension("WEBGL_lose_context")
+              .loseContext();
+            callback(blob);
+          },
+          ...args,
+        );
+      };
+    }
+  }, failure);
+  await action.click();
+  await page
+    .getByRole("alert")
+    .filter({ hasText: /graphics (connection was lost|processor ran out)/ })
+    .waitFor();
+  assert.equal(await page.locator(".over").count(), 0);
+  const download = page.waitForEvent("download");
+  await action.click();
+  assert.equal((await download).suggestedFilename(), "retry_optimized.png");
+}
 await page.reload();
 await files.setInputFiles([
   await file("one.png"),
@@ -59,8 +108,11 @@ await page
   .last()
   .setInputFiles(await file("renamed.png"));
 await page.getByText("Confirm pair").waitFor();
-assert.equal(await page.getByLabel("Pair original").inputValue(), "");
-await page.getByText("Remove originals").click();
+assert.equal(await page.locator(".photo-link").count(), 0);
+await page.getByRole("button", { name: "Original options" }).click();
+await page
+  .getByRole("button", { name: "Remove original", exact: true })
+  .click();
 await action.click();
 const zip = page.waitForEvent("download");
 await page.getByText("Download ZIP").click();
@@ -68,19 +120,90 @@ const names = Object.keys(
   unzipSync(fs.readFileSync(await (await zip).path())),
 ).sort();
 assert.deepEqual(names, ["one_optimized-2.png", "one_optimized.png"]);
-await page.getByText("Clear all").click();
+await page.getByRole("button", { name: "Clear all", exact: true }).click();
 await page
   .locator("input[type=file]")
   .last()
   .setInputFiles(await file("original.png"));
 assert(await action.isDisabled());
-await page.getByText("Remove originals").click();
+await page.getByRole("button", { name: "Original options" }).click();
+await page
+  .getByRole("button", { name: "Remove original", exact: true })
+  .click();
 await files.setInputFiles(await file("edited.png"));
 await page
   .locator("input[type=file]")
   .last()
   .setInputFiles(await file("original.png"));
-await page.route("**/api/restore", (route) => route.abort());
+const failed = [];
+await page.route("**/api/restore", async (route) => {
+  failed.push(route.request().url());
+  await route.abort();
+});
 await action.click();
 await page.getByText("Save without original data").waitFor();
+const saveLocal = page.waitForEvent("download");
+await page.getByText("Save without original data").click();
+assert.equal((await saveLocal).suggestedFilename(), "edited_optimized.png");
+await page.evaluate(() => {
+  const get = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+    if (kind === "webgl") throw Error("Retry tried to render twice");
+    return get.call(this, kind, ...args);
+  };
+});
+await page
+  .getByRole("button", { name: "Retry restoration", exact: true })
+  .click();
+await page
+  .getByRole("button", { name: "Retry restoration", exact: true })
+  .waitFor();
+assert.equal(failed.length, 2);
+await page.unroute("**/api/restore");
+await page.reload({ waitUntil: "networkidle" });
+const posts = [];
+page.on("request", (r) => {
+  if (r.method() === "POST") posts.push(r.url());
+});
+await page.evaluate(() => {
+  const post = Worker.prototype.postMessage;
+  Worker.prototype.postMessage = function (data, ...rest) {
+    if (data.original) {
+      window.heldOriginal = true;
+      window.releaseOriginal = () => post.call(this, data, ...rest);
+    } else post.call(this, data, ...rest);
+  };
+});
+await page
+  .getByLabel("Original photos", { exact: true })
+  .setInputFiles(await file("stale.png"));
+await page.waitForFunction(() => window.heldOriginal);
+await page.getByRole("button", { name: "Original options" }).click();
+await page
+  .getByRole("button", { name: "Remove original", exact: true })
+  .click();
+await page.evaluate(() => window.releaseOriginal());
+await files.setInputFiles(await file("stale.png"));
+await page.locator(".pair img").waitFor();
+assert.equal(await page.locator(".photo-link").count(), 0);
+const next = page.waitForEvent("download");
+await action.click();
+assert.equal((await next).suggestedFilename(), "stale_optimized.png");
+await page.getByRole("button", { name: "Clear all", exact: true }).click();
+await page.context().setOffline(true);
+for (let i = 0; i < 2; i++) {
+  await files.setInputFiles(await file("offline" + i + ".png"));
+  const download = page.waitForEvent("download");
+  await action.click();
+  assert.equal(
+    (await download).suggestedFilename(),
+    "offline" + i + "_optimized.png",
+  );
+  await page.getByRole("button", { name: "Clear all", exact: true }).click();
+}
+assert.deepEqual(posts, []);
+assert.deepEqual(errorMessages, []);
+console.log(
+  "Cancellation, unavailable/lost GPU, simulated memory failure, stale reads, mixed batches, ZIP, local recovery, retry and offline exports passed",
+);
 await browser.close();

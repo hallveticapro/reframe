@@ -1,53 +1,107 @@
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 fs.mkdirSync("artifacts", { recursive: true });
-const browser = await chromium.launch();
-const page = await browser.newPage({ colorScheme: "dark" });
-await page.goto(process.env.BASE || "http://localhost:8080");
-await page.waitForSelector("[data-theme=Dark]");
-for (const width of [1366, 375]) {
-  await page.setViewportSize({ width, height: 850 });
-  await page.screenshot({ path: "artifacts/dark-" + width + ".png" });
-  const sizes = await page.evaluate(() => {
-    const ctx = document.createElement("canvas").getContext("2d");
-    return Array.from(
-      document.querySelectorAll("nav select, .card label select"),
-    ).map((el) => {
-      const css = getComputedStyle(el);
-      ctx.font = css.font;
-      const text = Math.max(
-        ...Array.from(el.options, (o) => ctx.measureText(o.text).width),
-      );
-      return [
-        el.clientWidth - parseFloat(css.paddingLeft) - text,
-        css.backgroundPosition,
-      ];
-    });
+const browser = await (process.env.WEBKIT ? webkit : chromium).launch();
+const base = process.env.BASE || "http://localhost:8080";
+try {
+  const page = await browser.newPage({
+    colorScheme: "dark",
+    reducedMotion: "reduce",
   });
-  console.log(width, sizes);
-  for (const [room, pos] of sizes) {
-    assert(room >= 31);
-    assert.match(pos, /13px/);
+  page.setDefaultTimeout(12000);
+  await page.goto(base);
+  await page.waitForSelector("[data-theme=Dark]");
+  await page.evaluate(() => document.fonts.ready);
+  async function clearance(label) {
+    const size = await page
+      .getByLabel(label, { exact: true })
+      .evaluate((el) => {
+        const ctx = document.createElement("canvas").getContext("2d");
+        const css = getComputedStyle(el);
+        ctx.font = css.fontWeight + " " + css.fontSize + " " + css.fontFamily;
+        const widest = Math.max(
+          ...Array.from(
+            el.options,
+            (option) => ctx.measureText(option.text).width,
+          ),
+        );
+        const arrow = el.nextElementSibling.getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        return {
+          inset: box.right - arrow.right,
+          gap: arrow.left - box.left - parseFloat(css.paddingLeft) - widest,
+          room:
+            el.clientWidth -
+            parseFloat(css.paddingRight) -
+            parseFloat(css.paddingLeft) -
+            widest,
+        };
+      });
+    console.log(label, size);
+    assert(size.inset >= 12);
+    assert(size.gap >= 10);
+    assert(size.room >= 0);
   }
+  const button = (label) =>
+    page.getByRole("button", { name: label, exact: true });
+  for (const width of [1366, 1024, 820, 390, 375, 320]) {
+    await page.setViewportSize({ width, height: 850 });
+    if ([1366, 375].includes(width))
+      await page.screenshot({
+        path: "artifacts/dark-" + width + ".png",
+        fullPage: true,
+      });
+    await clearance("Output format");
+    const colors = await page.evaluate(() => [
+      getComputedStyle(
+        document.querySelector(innerWidth > 820 ? ".primary" : ".choose"),
+      ).backgroundColor,
+      getComputedStyle(document.querySelector(".site-header")).backgroundColor,
+      getComputedStyle(document.documentElement).backgroundColor,
+    ]);
+    assert.deepEqual(colors, [
+      "rgb(166, 107, 255)",
+      "rgb(20, 17, 29)",
+      "rgb(13, 11, 20)",
+    ]);
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await button("Settings").click();
+    await clearance("Theme");
+    await button("Done").click();
+  }
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.waitForSelector("[data-theme=Light]");
+  await page.waitForFunction(
+    () =>
+      getComputedStyle(
+        document.querySelector(innerWidth > 820 ? ".primary" : ".choose"),
+      ).backgroundColor === "rgb(193, 239, 102)",
+  );
   assert.equal(
     await page
-      .locator(".primary")
+      .locator(".choose")
       .evaluate((el) => getComputedStyle(el).backgroundColor),
-    "rgb(166, 107, 255)",
+    "rgb(193, 239, 102)",
   );
-  assert(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
+  await page.getByRole("button", { name: "Use dark theme" }).click();
+  await page.reload();
+  await page.waitForSelector("[data-theme=Dark]");
+  await button("Settings").click();
+  await page.getByLabel("Theme", { exact: true }).selectOption("Light");
+  await page.waitForSelector("[data-theme=Light]");
+  await button("Reset defaults").click();
+  assert.equal(
+    await page.getByLabel("Theme", { exact: true }).inputValue(),
+    "System",
   );
+  await button("Done").click();
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.waitForSelector("[data-theme=Dark]");
+} finally {
+  await browser.close();
 }
-await page.getByText("Settings", { exact: true }).first().click();
-await page.getByLabel("Theme").selectOption("Light");
-assert.equal(
-  await page
-    .locator(".primary")
-    .evaluate((el) => getComputedStyle(el).backgroundColor),
-  "rgb(193, 239, 102)",
-);
-await browser.close();

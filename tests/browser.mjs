@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -12,10 +13,12 @@ const page = await browser.newPage({
   bypassCSP: true,
 });
 const requests = [];
+const errors = [];
 page.on("request", (r) => {
   if (r.method() === "POST") requests.push(r.url());
 });
-page.on("pageerror", console.error);
+page.on("pageerror", (error) => errors.push(error.message));
+page.setDefaultTimeout(18000);
 await page.goto(base);
 await page.waitForSelector("h1");
 fs.mkdirSync("artifacts", { recursive: true });
@@ -47,29 +50,47 @@ const file = async (w, h) => ({
     "base64",
   ),
 });
-await page.addScriptTag({
-  content: "var module={};" + fs.readFileSync("src/anime.cjs", "utf8"),
-});
-for (const scale of [3, 1, 1.5, 4, 10]) {
-  const [w, h] = scale === 3 && !process.env.SMALL ? [1536, 1024] : [43, 51];
+const rotated = execFileSync("exiftool", [
+  "-Orientation#=6",
+  "-o",
+  "-",
+  "public/samples/blue-hour.jpg",
+]);
+for (const [scale, w, h, fixture] of [
+  [3, ...(process.env.SMALL ? [43, 51] : [1536, 1024])],
+  [1, 43, 51],
+  [1.5, 43, 51],
+  [4, 43, 51],
+  [10, 43, 51],
+  [
+    3,
+    240,
+    320,
+    { name: "portrait.png", mimeType: "image/png", buffer: rotated },
+  ],
+]) {
   await page.evaluate(
     (scale) => (localStorage.reframe = JSON.stringify({ scale })),
     scale,
   );
   await page.reload();
+  if (scale === 1) {
+    await page.getByRole("button", { name: "Tools", exact: true }).click();
+    await page.getByRole("button", { name: /Upscale only/ }).click();
+  }
   await page.addScriptTag({
     content: "var module={};" + fs.readFileSync("src/anime.cjs", "utf8"),
   });
   await page
     .locator("input[type=file]")
     .first()
-    .setInputFiles(await file(w, h));
+    .setInputFiles(fixture ?? (await file(w, h)));
   const start = Date.now();
   await page.locator(".primary:enabled").click();
   await page.waitForFunction(
     () =>
       document.body.innerText.includes("Ready to save") ||
-      document.body.innerText.includes("Error"),
+      document.querySelector(".warning[role=alert]"),
     null,
     { timeout: 90000 },
   );
@@ -132,4 +153,6 @@ await page.waitForFunction(
 );
 await page.locator(".primary").click();
 await page.getByText("Download ZIP").waitFor();
+assert.deepEqual(errors, []);
+assert.equal(requests.length, 0);
 await browser.close();

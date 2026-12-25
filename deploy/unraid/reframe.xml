@@ -1,5 +1,5 @@
 <Container version="2">
-<Name>reframe</Name><Repository>reframe:1.0.0</Repository>
+<Name>reframe</Name><Repository>reframe:1.1.0</Repository>
 <Network>bridge</Network><Privileged>false</Privileged>
 <WebUI>http://[IP]:[PORT:8080]/</WebUI>
 <ExtraParams>--read-only --cap-drop ALL --security-opt no-new-privileges=true --tmpfs /tmp:rw,noexec,nosuid,nodev,size=1g,mode=1777 --memory=3g --cpus=2 --pids-limit=128 --restart unless-stopped</ExtraParams>
