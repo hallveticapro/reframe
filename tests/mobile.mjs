@@ -9,9 +9,11 @@ try {
     [390, 844],
     [667, 375],
     [812, 375],
+    [844, 390],
+    [932, 430],
     [1024, 768],
   ]) {
-    const mobile = width <= 820;
+    const mobile = width <= 820 || height <= 550;
     const page = await browser.newPage({
       viewport: { width, height },
       isMobile: mobile,
@@ -33,6 +35,44 @@ try {
     await page.locator(".photo-link").filter({ hasText: "Paired" }).waitFor();
     await page.locator(".pair img").waitFor();
     await page.evaluate(() => document.fonts.ready);
+    if (mobile) {
+      const visible = await page.evaluate(() => {
+        const button = document
+          .querySelector("#dock .primary")
+          ?.getBoundingClientRect();
+        const picture = document
+          .querySelector(".pair img")
+          .getBoundingClientRect();
+        return {
+          action:
+            !!button && button.top >= 0 && button.bottom <= innerHeight + 1,
+          image:
+            picture.bottom <=
+            document.getElementById("dock").getBoundingClientRect().top + 1,
+          overflow: document.getElementById("root").scrollWidth - innerWidth,
+        };
+      });
+      assert.deepEqual(
+        visible,
+        { action: true, image: true, overflow: 0 },
+        `${width}×${height}`,
+      );
+      const frame = page.locator(".picture");
+      const before = await frame.boundingBox();
+      await btn("Full view").click();
+      await page.locator(".full-view .pair img").first().waitFor();
+      const expanded = await frame.boundingBox();
+      assert(
+        expanded.height > before.height,
+        JSON.stringify({ width, before, expanded }),
+      );
+      assert(
+        expanded.height >= height * 0.6,
+        JSON.stringify({ width, expanded }),
+      );
+      await btn("Exit full view").click();
+      await page.locator("dialog.full-view").waitFor({ state: "detached" });
+    }
     const row = await page.locator(".section-title").evaluate((el) => {
       const b = el.getBoundingClientRect();
       return { width: el.scrollWidth, room: el.clientWidth, height: b.height };

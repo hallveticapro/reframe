@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -32,7 +32,7 @@ import { steps } from "./jobs";
 import { save } from "./processing";
 import type { Workspace } from "./useWorkspace";
 
-const small = matchMedia("(max-width: 820px)");
+const small = matchMedia("(max-width: 820px), (max-height: 550px)");
 function subscribe(change: () => void) {
   small.addEventListener("change", change);
   return () => small.removeEventListener("change", change);
@@ -98,6 +98,18 @@ export function Actions({
   const { row, mode, job, canRun, batch, finished, pending, reading } = s;
   const mobile = useSyncExternalStore(subscribe, isSmall);
   const dock = mobile && (row || job) ? document.getElementById("dock") : null;
+  const controls = useRef<HTMLDivElement>(null);
+  const wasRunning = useRef(!!job);
+  useLayoutEffect(() => {
+    if (
+      wasRunning.current !== !!job &&
+      document.activeElement === document.body
+    )
+      controls.current
+        ?.querySelector<HTMLButtonElement>(".job button, .primary:enabled")
+        ?.focus({ preventScroll: true });
+    wasRunning.current = !!job;
+  }, [!!job]);
   const file = row?.result?.file;
   const single = finished.length === 1;
   const zip =
@@ -136,7 +148,7 @@ export function Actions({
     </button>
   );
   const action = (
-    <div className="action">
+    <div className="action" ref={controls}>
       {job ? (
         <Progress job={job} cancel={s.cancel} />
       ) : mode === "Inspect" ? (

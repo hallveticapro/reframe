@@ -138,102 +138,6 @@
   nav {
     gap: 8px;
   }
-  body:has(#dock > .action) {
-    display: flex;
-    flex-direction: column;
-    height: 100dvh;
-    overflow: hidden;
-  }
-  body:has(#dock > .action) #root {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-    scroll-padding-block: 8px;
-  }
-  body:has(dialog[open]) #root {
-    overflow: hidden;
-  }
-  #dock {
-    flex: none;
-    background: var(--panel);
-  }
-  #dock > .action {
-    padding: 10px max(var(--gutter), env(safe-area-inset-right, 0px))
-      calc(10px + var(--safe-bottom))
-      max(var(--gutter), env(safe-area-inset-left, 0px));
-    border-top: 1px solid var(--border);
-    box-shadow: 0 -3px 18px #0b091408;
-    gap: 6px;
-  }
-  .dock-output,
-  .mobile-receipt,
-  .show-error {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 5px;
-    font-size: var(--xs);
-  }
-  .dock-output {
-    margin: -10px 0 -6px;
-  }
-  .dock-output button,
-  .action .show-error {
-    padding: 0;
-    font-size: var(--xs);
-    font-weight: 570;
-    gap: 4px;
-  }
-  .dock-output svg,
-  .show-error svg,
-  .mobile-receipt svg {
-    width: 15px;
-    height: 15px;
-  }
-  .dock-output svg {
-    transform: rotate(90deg);
-  }
-  .dock-output .gps-button {
-    min-width: 50px;
-    color: var(--muted);
-  }
-  .dock-output .gps-button[aria-pressed="true"] {
-    color: var(--marked);
-  }
-  .mobile-receipt {
-    justify-content: center;
-    color: var(--muted);
-  }
-  .mobile-receipt svg {
-    color: var(--ok);
-  }
-  .show-error {
-    color: var(--warning);
-  }
-  .action-area.active:has(.action-support:empty) {
-    padding-bottom: 0;
-  }
-  .action-area.active .action-support:not(:empty) {
-    margin-bottom: 0;
-  }
-  .action-area .action {
-    gap: 6px;
-  }
-  .transfer {
-    margin: 0;
-    font-size: var(--xs);
-    line-height: 1.35;
-  }
-  .has-photo {
-    padding-bottom: 12px;
-  }
-  .has-photo ~ .toast {
-    bottom: auto;
-    top: calc(12px + env(safe-area-inset-top, 0px));
-  }
-  .toast {
-    padding-left: 13px;
-  }
   .original-drop {
     padding: 12px 14px;
     margin-top: 12px;
@@ -812,17 +716,218 @@
     display: none;
   }
 }
-@media (max-height: 550px) and (max-width: 820px) {
-  #dock .action:has(.dock-output) .dock-output,
-  #dock .mobile-receipt {
+@media (max-width: 820px), (max-height: 550px) {
+  body:has(#dock > .action) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  body:has(#dock > .action) #root {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    scroll-padding-block: 8px;
+  }
+  body:has(dialog[open]) #root {
+    overflow: hidden;
+  }
+  #dock {
+    flex: none;
+    background: var(--panel);
+  }
+  #dock > .action {
+    padding: 10px max(var(--gutter), env(safe-area-inset-right, 0px))
+      calc(10px + var(--safe-bottom))
+      max(var(--gutter), env(safe-area-inset-left, 0px));
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -3px 18px #0b091408;
+    gap: 6px;
+  }
+  .dock-output,
+  .mobile-receipt,
+  .show-error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    font-size: var(--xs);
+  }
+  .dock-output {
+    margin: -10px 0 -6px;
+  }
+  .dock-output button,
+  .action .show-error {
+    padding: 0;
+    font-size: var(--xs);
+    font-weight: 570;
+    gap: 4px;
+  }
+  .dock-output svg,
+  .show-error svg,
+  .mobile-receipt svg {
+    width: 15px;
+    height: 15px;
+  }
+  .dock-output svg {
+    transform: rotate(90deg);
+  }
+  .dock-output .gps-button {
+    min-width: 50px;
+    color: var(--muted);
+  }
+  .dock-output .gps-button[aria-pressed="true"] {
+    color: var(--marked);
+  }
+  .mobile-receipt {
+    justify-content: center;
+    color: var(--muted);
+  }
+  .mobile-receipt svg {
+    color: var(--ok);
+  }
+  .show-error {
+    color: var(--warning);
+  }
+  .action-area.active:has(.action-support:empty) {
+    padding-bottom: 0;
+  }
+  .action-area.active .action-support:not(:empty) {
+    margin-bottom: 0;
+  }
+  .action-area .action {
+    gap: 6px;
+  }
+  .transfer {
+    margin: 0;
+    font-size: var(--xs);
+    line-height: 1.35;
+  }
+  .has-photo {
+    padding-bottom: 12px;
+  }
+  .has-photo ~ .toast {
+    bottom: auto;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+  }
+  .toast {
+    padding-left: 13px;
+  }
+  .job-title {
+    font-size: var(--sm);
+  }
+  .job-title svg,
+  .job button svg,
+  .job-context .single,
+  .job-context p {
     display: none;
   }
+  .job-context .truncate {
+    color: var(--muted);
+    font-size: var(--xs);
+    margin-top: 2px;
+  }
+  .job-details {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+}
+@media (max-height: 550px) {
   #dock > .action {
     padding-block: 6px calc(6px + var(--safe-bottom));
     gap: 3px;
   }
   .transfer {
     font-size: 0.75rem;
+  }
+  #dock .job {
+    min-height: 0;
+  }
+  #dock .progress-track {
+    margin: 5px 0;
+  }
+}
+@media (max-height: 550px) and (min-width: 620px) {
+  :root {
+    --gutter: max(14px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  .header-inner {
+    min-height: 50px;
+  }
+  .has-photo {
+    --pad: 14px;
+  }
+  .has-photo .title {
+    margin: 0;
+  }
+  .has-photo h1 {
+    font-size: 1.25rem;
+  }
+  .has-photo .workspace {
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 37%, 360px);
+    gap: 12px;
+  }
+  .has-photo .work-area {
+    position: sticky;
+    top: 8px;
+    min-height: 0;
+  }
+  .has-photo .stage:not(.vacant),
+  .has-photo .with-batch .stage:not(.vacant) {
+    min-height: 0;
+  }
+  .has-photo .photo-bar,
+  .stage > .view-tools {
+    min-height: 48px;
+    padding: 2px 6px;
+    gap: 4px;
+  }
+  .has-photo .photo-bar {
+    padding-left: 12px;
+  }
+  .stage > .picture {
+    min-height: 0;
+    flex: none;
+    height: clamp(132px, 100dvh - 258px - var(--safe-bottom), 300px);
+  }
+  .has-photo .viewport {
+    inset: 6px;
+  }
+  .has-photo .view-tools .current-size {
+    padding-left: 4px;
+    line-height: 1.2;
+    font-size: 0.75rem;
+  }
+  .has-photo .zoom-tools button:not(.icon-button) {
+    min-width: 44px;
+    padding-inline: 2px;
+    font-size: var(--xs);
+  }
+  .has-photo .original-section {
+    padding-block: 11px;
+  }
+  .original-details svg {
+    display: none;
+  }
+  #dock
+    > .action:has(.dock-output, .mobile-receipt):not(
+      :has(.show-error, .transfer)
+    ) {
+    grid-template-columns: minmax(0, 1fr) minmax(224px, 36%);
+    gap: 16px;
+    align-items: center;
+  }
+  .dock-output {
+    margin: 0;
+  }
+  .mobile-receipt {
+    justify-content: flex-start;
+  }
+}
+@media (max-height: 550px) and (max-width: 619px) {
+  #dock .action:has(.dock-output) .dock-output,
+  #dock .mobile-receipt {
+    display: none;
   }
 }
 .pixel-note {
@@ -858,31 +963,50 @@
   }
 }
 
-@media (min-width: 821px) {
+@media (min-width: 821px) and (min-height: 551px) {
+  aside:has(.working) {
+    position: sticky;
+    top: 12px;
+  }
+  aside:has(.working) .export {
+    display: none;
+  }
   .action-area.working {
     position: sticky;
     bottom: 0;
+    padding-top: var(--pad);
     z-index: var(--z-action);
     background: var(--panel);
-    border-radius: 0 0 var(--radius) var(--radius);
+    border-radius: var(--radius);
+  }
+  .working .action-support:empty {
+    display: none;
   }
   .job {
     flex-direction: column;
     align-items: stretch;
-    padding-top: 4px;
-  }
-  .job-info {
-    padding: 14px 16px;
-    border-radius: var(--button-radius);
-    background: var(--surface);
-    border: 1px solid var(--border);
-  }
-}
-@media (max-width: 820px) {
-  .job button svg {
-    display: none;
+    gap: var(--pad);
   }
   .job-title {
-    font-size: var(--sm);
+    font-size: var(--heading);
+    letter-spacing: -0.02em;
+    align-items: center;
+    gap: 9px;
+  }
+  .job-context {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .job-context .truncate {
+    font-weight: 620;
+    margin-bottom: 4px;
+  }
+  .job-context .helper {
+    min-height: 3.1em;
+  }
+  .progress-track {
+    margin-top: 15px;
+    height: 8px;
   }
 }

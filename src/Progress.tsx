@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { StopCircle } from "lucide-react";
+import { LoaderCircle, StopCircle } from "lucide-react";
 import { steps, type Job } from "./jobs";
 import { bytes } from "./model";
 
@@ -23,9 +23,12 @@ export function Progress({ job, cancel }: { job: Job; cancel: () => void }) {
   const title = loading ? "Loading tools" : steps[stage];
   const active = plan.indexOf(stage);
   const order = total > 1 ? "Photo " + number + " of " + total : "";
+  const position = "Step " + (active + 1) + " of " + plan.length;
   const detail = transfer
-    ? bytes(transfer.done) + " of " + bytes(transfer.size)
-    : "Step " + (active + 1) + " of " + plan.length;
+    ? transfer.done === 0 && loading
+      ? bytes(transfer.size) + " download"
+      : bytes(transfer.done) + " of " + bytes(transfer.size)
+    : position;
   const summary = [title, order].filter(Boolean).join(", ");
   useEffect(() => {
     const previous = document.title;
@@ -38,6 +41,7 @@ export function Progress({ job, cancel }: { job: Job; cancel: () => void }) {
     <div className="job">
       <div className="job-info">
         <div className="job-title">
+          <LoaderCircle aria-hidden="true" className="spin" />
           <strong role="status" aria-atomic="true">
             {title}
             {order && <span className="sr-only">, {order}</span>}
@@ -60,7 +64,7 @@ export function Progress({ job, cancel }: { job: Job; cancel: () => void }) {
           aria-valuetext={summary + ", " + detail}
         >
           {transfer ? (
-            <span>
+            <span data-state={!transfer.done ? "active" : undefined}>
               <i
                 style={{ width: (100 * transfer.done) / transfer.size + "%" }}
               />
@@ -78,13 +82,25 @@ export function Progress({ job, cancel }: { job: Job; cancel: () => void }) {
         </div>
         <div className="job-details">
           <span>{detail}</span>
-          {order && <span>{order}</span>}
+          {order ? <span>{order}</span> : loading && <span>{position}</span>}
         </div>
-        {total > 1 && (
-          <small className="truncate" title={job.file}>
+        <div className="job-context">
+          <span
+            className={total > 1 ? "truncate" : "truncate single"}
+            title={job.file}
+          >
             {job.file}
-          </small>
-        )}
+          </span>
+          <p className="helper">
+            {loading
+              ? "The tools load once per session. Your photos stay on this device."
+              : stage === "zip"
+                ? "You can still save individual photos if you cancel."
+                : total > 1
+                  ? "Cancelling keeps the photos already finished."
+                  : "Keep this tab open until processing finishes."}
+          </p>
+        </div>
       </div>
       <button onClick={cancel} className="secondary">
         <StopCircle />

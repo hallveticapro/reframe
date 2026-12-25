@@ -127,12 +127,32 @@ try {
   );
   await inView(bar);
   await inView(cancel);
+  assert.equal(
+    await cancel.evaluate((el) => el === document.activeElement),
+    true,
+  );
+  assert.equal(
+    await bar
+      .locator("i")
+      .evaluate((el) =>
+        Math.round(
+          (el.getBoundingClientRect().width /
+            el.parentElement.getBoundingClientRect().width) *
+            100,
+        ),
+      ),
+    50,
+  );
   assert(!(await page.title()).includes(original.name));
   await cancel.click();
   await page.getByText("Cancelled", { exact: true }).first().waitFor();
   assert.equal(await bar.count(), 0);
   assert.deepEqual(downloads, []);
   assert.equal(await page.title(), title);
+  assert.equal(
+    await action.evaluate((el) => el === document.activeElement),
+    true,
+  );
   await page.evaluate(() => {
     window.holdEngine = false;
     window.observed = [];
@@ -167,6 +187,14 @@ try {
       .locator(".job")
       .getByText("Photo 2 of 2", { exact: true })
       .waitFor();
+    await inView(cancel);
+    await inView(bar);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.locator("#dock .job").waitFor();
+    await inView(cancel);
+    await inView(bar);
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.locator("aside .job").waitFor();
     await inView(cancel);
     await inView(bar);
     assert.equal(await bar.getAttribute("aria-valuenow"), "0");

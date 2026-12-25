@@ -403,9 +403,10 @@ button.original-drop:not(:disabled):hover {
 }
 .job time {
   font-weight: 560;
+  margin-left: auto;
 }
-.job small {
-  margin-top: 3px;
+.job-title svg {
+  color: var(--marked);
 }
 .job button {
   padding-inline: 11px;
@@ -431,26 +432,22 @@ button.original-drop:not(:disabled):hover {
   background: var(--marked);
 }
 .progress-track [data-state="active"] {
-  background: var(--selected-edge);
+  background: var(--selected);
 }
 .progress-track [data-state="active"]::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: var(--marked);
-  animation: processing 1.6s ease-in-out infinite;
+  inset: 0 -16px;
+  background: repeating-linear-gradient(
+    -55deg,
+    var(--selected-edge) 0 6px,
+    transparent 6px 12px
+  );
+  animation: processing 0.8s linear infinite;
 }
 @keyframes processing {
-  from {
-    transform: translateX(-100%);
-  }
   to {
-    transform: translateX(100%);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .progress-track [data-state="active"]::after {
-    display: none;
+    transform: translateX(calc(12px / sin(55deg)));
   }
 }
 .toast {
