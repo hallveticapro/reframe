@@ -1,0 +1,296 @@
+export const modes = {
+  Finish: [
+    "Finish photos",
+    "Upscale edits and restore optional camera details.",
+  ],
+  Upscale: ["Upscale only", "Enlarge photos on this device. Ignore originals."],
+  Restore: ["Restore only", "Copy capture details without re-encoding pixels."],
+  Clean: ["Clean only", "Remove location and device IDs without resizing."],
+  Inspect: ["Inspect", "Read and compare photo metadata without exporting."],
+} as const;
+export type Mode = keyof typeof modes;
+export const scalable = (mode: Mode) => mode === "Finish" || mode === "Upscale";
+export const usesRenderer = (mode: Mode, scale: number) =>
+  mode === "Upscale" || (mode === "Finish" && scale !== 1);
+export const restores = (mode: Mode) => mode === "Finish" || mode === "Restore";
+export const formats = {
+  "image/png": "PNG",
+  "image/jpeg": "JPEG",
+  "image/webp": "WebP",
+} as const;
+export type Format = keyof typeof formats;
+export type Preferences = {
+  scale: number;
+  format: Format;
+  quality: number;
+  location: boolean;
+  naming: boolean;
+  theme: "Light" | "Dark" | "System";
+};
+export const defaults: Preferences = {
+  scale: 3,
+  format: "image/png",
+  quality: 95,
+  location: true,
+  naming: false,
+  theme: "System",
+};
+export function preferences(stored: string | null): Preferences {
+  const prefs = { ...defaults };
+  try {
+    const p = JSON.parse(stored || "{}");
+    if (
+      p.scale >= 1 &&
+      p.scale <= 10 &&
+      typeof p.scale === "number" &&
+      Number.isInteger(p.scale * 2)
+    )
+      prefs.scale = p.scale;
+    if (typeof p.format === "string" && Object.hasOwn(formats, p.format))
+      prefs.format = p.format;
+    if (p.quality >= 1 && p.quality <= 100 && Number.isInteger(p.quality))
+      prefs.quality = p.quality;
+    if (typeof p.location === "boolean") prefs.location = p.location;
+    if (typeof p.naming === "boolean") prefs.naming = p.naming;
+    if (["Light", "Dark", "System"].includes(p.theme)) prefs.theme = p.theme;
+  } catch {}
+  return prefs;
+}
+export type Tags = Record<string, unknown>;
+export type MetadataPolicy = { identifiers: boolean; descriptive: boolean };
+export const captureDefaults = { identifiers: false, descriptive: true };
+export type Scan = {
+  tags: Tags;
+  w?: number;
+  h?: number;
+  format?: string;
+  containers?: number;
+  hint?: boolean;
+  profile?: boolean;
+  highDepth?: boolean;
+  alpha?: boolean;
+  thumbnail?: Blob;
+  fingerprint?: boolean[];
+};
+export type Photo = Scan & {
+  id: number;
+  file: File;
+  state: "reading" | "ready" | "invalid";
+  problem?: string;
+};
+export type Report = {
+  status: "verified" | "partial";
+  fields: Record<string, string>;
+  removed: string[];
+  excluded?: string[];
+  unsupported?: string[];
+  conflicts?: string[];
+  values?: Tags;
+};
+export type Result = Scan & {
+  file: File;
+  report?: Report;
+  restored: boolean;
+  rendered: boolean;
+  mode: Mode;
+  seconds: number;
+};
+export type Row = Photo & {
+  originalId?: number;
+  manual?: boolean;
+  stage?: string;
+  error?: string;
+  local?: File;
+  result?: Result;
+};
+export type Gallery = {
+  rows: Row[];
+  originals: Photo[];
+  selected?: number;
+  preview?: number;
+  awaitingEdit?: number;
+};
+export const empty: Gallery = { rows: [], originals: [] };
+export const editedTypes =
+  "image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp";
+export const originalTypes =
+  editedTypes + ",image/heic,image/heif,image/tiff,.heic,.heif,.tif,.tiff";
+export const MiB = 1048576;
+export const bytes = (n: number) =>
+  n < 1024
+    ? n + " B"
+    : n < MiB
+      ? Math.ceil(n / 1024) + " KB"
+      : (n / MiB).toFixed(1) + " MB";
+export const dimensions = (w: number, h: number, scale = 1) =>
+  Math.round(w * scale) + " × " + Math.round(h * scale);
+export const fileType = (photo: Scan) =>
+  photo.format === "jpg"
+    ? "JPEG"
+    : photo.format === "webp"
+      ? "WebP"
+      : photo.format?.toUpperCase() || "";
+export const hasLocation = (tags: Tags) =>
+  (tags.latitude != null && tags.longitude != null) ||
+  (tags.GPSLatitude != null && tags.GPSLongitude != null);
+export const protectedContent = (photo: Scan) =>
+  Boolean(
+    photo.containers ||
+    photo.hint ||
+    Object.keys(photo.tags).some((k) =>
+      /DigitalSourceType|AIInfo|Generative/i.test(k),
+    ),
+  );
+const stem = (f: File) =>
+  f.name
+    .replace(/\.[^.]+$/, "")
+    .replace(/[\\/:*?"<>|\p{Cc}\p{Cf}]/gu, "_")
+    .replace(/^\.+/, "_")
+    .trim() || "photo";
+export const matchKey = (file: File) =>
+  stem(file)
+    .normalize()
+    .toLowerCase()
+    .replace(/[_ -](edited|retouched)$/, "");
+export function outputName(file: File, extension: string, used: Set<string>) {
+  const base = Array.from(stem(file)).slice(0, 55).join("") + "_optimized";
+  let suffix = "",
+    i = 2;
+  while (used.has((base + suffix + "." + extension).normalize().toLowerCase()))
+    suffix = "-" + i++;
+  return base + suffix + "." + extension;
+}
+export function invalidate(r: Row, retainRender = false): Row {
+  return {
+    ...r,
+    error: undefined,
+    stage: undefined,
+    result: undefined,
+    local: retainRender ? r.local : undefined,
+  };
+}
+export function pair(row: Row, originalId?: number): Row {
+  return { ...invalidate(row), originalId, manual: true };
+}
+export function autoPair(rows: Row[], originals: Photo[], single: boolean) {
+  const taken = new Set(rows.map((r) => r.originalId));
+  const unique = (photos: Photo[]) => {
+    const index = new Map<string, number | null>();
+    for (const p of photos) {
+      const key = matchKey(p.file);
+      index.set(key, index.has(key) ? null : p.id);
+    }
+    return index;
+  };
+  const edits = unique(rows),
+    sources = unique(originals);
+  return rows.map((r) => {
+    if (r.originalId || r.manual || r.state === "invalid") return r;
+    const key = matchKey(r.file);
+    const id =
+      single && rows.length === 1 && originals.length === 1
+        ? originals[0].id
+        : edits.get(key) === r.id
+          ? sources.get(key)
+          : undefined;
+    if (
+      !id ||
+      taken.has(id) ||
+      originals.find((p) => p.id === id)?.state === "invalid"
+    )
+      return r;
+    taken.add(id);
+    return { ...invalidate(r), originalId: id };
+  });
+}
+export function addFiles(
+  gallery: Gallery,
+  photos: Photo[],
+  original: boolean,
+  replace?: number,
+): Gallery {
+  const { rows, originals } = gallery;
+  if (replace && !original) {
+    const next = rows.map((r) => (r.id === replace ? photos[0] : r));
+    return {
+      ...gallery,
+      rows: autoPair(next, originals, false),
+      selected: photos[0].id,
+    };
+  }
+  if (replace && original) {
+    return {
+      ...gallery,
+      originals: originals.map((p) => (p.id === replace ? photos[0] : p)),
+      rows: rows.map((r) =>
+        r.originalId === replace ? pair(r, photos[0].id) : r,
+      ),
+      preview: photos[0].id,
+      awaitingEdit: rows.length ? undefined : photos[0].id,
+    };
+  }
+  const next = original ? rows : [...rows, ...photos];
+  const pool = original ? [...originals, ...photos] : originals;
+  return {
+    rows: autoPair(
+      next,
+      pool,
+      original || (rows.length === 0 && gallery.awaitingEdit === pool[0]?.id),
+    ),
+    awaitingEdit:
+      original && !rows.length && pool.length === 1 ? pool[0].id : undefined,
+    originals: pool,
+    preview: original ? photos[0].id : gallery.preview,
+    selected: original ? gallery.selected : photos[0].id,
+  };
+}
+export function removePhoto(g: Gallery, id: number): Gallery {
+  const index = g.rows.findIndex((r) => r.id === id);
+  if (index >= 0) {
+    const rows = g.rows.filter((r) => r.id !== id);
+    return {
+      ...g,
+      rows,
+      awaitingEdit: undefined,
+      selected:
+        g.selected === id ? (rows[index] ?? rows[index - 1])?.id : g.selected,
+    };
+  }
+  const originals = g.originals.filter((p) => p.id !== id);
+  return {
+    ...g,
+    originals,
+    awaitingEdit: id === g.awaitingEdit ? undefined : g.awaitingEdit,
+    preview: id === g.preview ? originals[0]?.id : g.preview,
+    rows: g.rows.map((r) =>
+      r.originalId === id
+        ? { ...invalidate(r), originalId: undefined, manual: false }
+        : r,
+    ),
+  };
+}
+export function status(row: Row) {
+  if (row.state === "reading") return "Reading photo…";
+  if (row.problem) return "Invalid file";
+  if (row.error)
+    return row.error === "Cancelled" ? row.error : "Needs attention";
+  if (row.result)
+    return row.result.report?.status === "partial"
+      ? "Review metadata"
+      : "Ready to save";
+  return row.stage || "Ready";
+}
+export function maxScale(
+  w: number,
+  h: number,
+  maxPixels: number,
+  maxWidth = Infinity,
+  maxHeight = Infinity,
+) {
+  for (let factor = 10; factor >= 1; factor -= 0.5) {
+    const x = Math.round(w * factor),
+      y = Math.round(h * factor);
+    if (x <= maxWidth && y <= maxHeight && x * y <= maxPixels) return factor;
+  }
+  return 0;
+}

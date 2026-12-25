@@ -2,7 +2,7 @@ const crc = Array.from({ length: 256 }, (_, c) => {
   for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
   return c;
 });
-export function inspect(b: Uint8Array) {
+export function inspect(b: Uint8Array, original = false) {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength),
     n = b.length;
   const str = (i: number, l: number) =>
@@ -17,6 +17,9 @@ export function inspect(b: Uint8Array) {
     h = 0,
     containers = 0,
     format = "",
+    profile = false,
+    highDepth = false,
+    alpha = false,
     pixels = 0;
   if (str(0, 8) === "\x89PNG\r\n\x1a\n") {
     format = "png";
@@ -35,7 +38,12 @@ export function inspect(b: Uint8Array) {
         check(t === "IHDR" && len === 13);
         w = v.getUint32(i + 8);
         h = v.getUint32(i + 12);
+        highDepth = b[i + 16] > 8;
+        alpha = [4, 6].includes(b[i + 17]);
       } else check(t !== "IHDR");
+      if (t === "tRNS") alpha = true;
+      if (t === "iCCP") profile = true;
+      if (t === "cICP") highDepth = true;
       if (t === "acTL") throw Error("Animated PNG is unsupported");
       if (t === "caBX") containers++;
       if (t === "IDAT") pixels += len;
@@ -72,40 +80,54 @@ export function inspect(b: Uint8Array) {
         w = v.getUint16(i + 5);
       }
       if (m === 235 && str(i + 2, 2) === "JP") containers++;
-      if (m === 226 && str(i + 2, 4) === "MPF\0")
+      if (m === 226 && str(i + 2, 11) === "ICC_PROFILE") profile = true;
+      if (!original && m === 226 && str(i + 2, 4) === "MPF\0")
         throw Error("Multiple images detected. Choose one still.");
       scan = m === 218;
       if (scan) pixels++;
       i += len;
     }
-    check(end && i === n);
+    check(end && (original || i === n));
   } else if (str(0, 4) === "RIFF" && str(8, 4) === "WEBP") {
     format = "webp";
     check(v.getUint32(4, true) + 8 === n);
+    let canvasW = 0,
+      canvasH = 0;
     for (let i = 12; i < n;) {
       const t = str(i, 4),
         l = v.getUint32(i + 4, true),
         d = i + 8;
       i = d + l + (l % 2);
       check(i <= n);
+      if (t === "ICCP") profile = true;
+      if (t === "ALPH") alpha = true;
+      if (t === "VP8X") {
+        check(l === 10 && !canvasW);
+        canvasW = 1 + (v.getUint32(d + 4, true) & 0xffffff);
+        canvasH = 1 + (v.getUint32(d + 6, true) >>> 8);
+        alpha = !!(b[d] & 16);
+      }
       if (t === "C2PA") containers++;
       if (t === "ANIM" || t === "ANMF" || (t === "VP8X" && b[d] & 2))
         throw Error("Animated WebP is unsupported");
       if (t === "VP8 ") {
-        check(l >= 10);
+        check(
+          l >= 10 && b[d + 3] === 0x9d && b[d + 4] === 1 && b[d + 5] === 0x2a,
+        );
         w = v.getUint16(d + 6, true) & 16383;
         h = v.getUint16(d + 8, true) & 16383;
         pixels++;
       }
       if (t === "VP8L") {
-        check(l >= 5);
+        check(l >= 5 && b[d] === 47);
         const x = v.getUint32(d + 1, true);
+        alpha ||= !!(x & 0x10000000);
         w = 1 + (x & 16383);
         h = 1 + ((x >>> 14) & 16383);
         pixels++;
       }
     }
-    check(pixels === 1);
+    check(pixels === 1 && (!canvasW || (canvasW === w && canvasH === h)));
   }
   check(!!(w && h && pixels));
   if (w * h > 60000000) throw Error("Image exceeds 60 megapixels");
@@ -116,5 +138,5 @@ export function inspect(b: Uint8Array) {
       found = true;
       break;
     }
-  return { w, h, format, containers, hint: found };
+  return { w, h, format, containers, hint: found, profile, highDepth, alpha };
 }
