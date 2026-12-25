@@ -1,5 +1,6 @@
 import Anime from "./anime.cjs";
 import type { Progress } from "./jobs";
+import { gpuLimits } from "./model";
 
 export type RenderRequest = {
   file: Blob;
@@ -8,12 +9,6 @@ export type RenderRequest = {
   format: string;
   pixelLimit: number;
 };
-
-export function gpuLimits(gl: WebGLRenderingContext) {
-  const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-  const [x, y] = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
-  return { x: Math.min(x, max), y: Math.min(y, max) };
-}
 
 function renderTarget(gl: WebGLRenderingContext) {
   const texture = gl.createTexture();

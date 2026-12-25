@@ -13,6 +13,10 @@ await page.addInitScript(() => {
 const errorMessages = [];
 page.on("pageerror", (e) => errorMessages.push(e.message));
 const base = process.env.BASE || "http://localhost:8080";
+const pageRenderers = [];
+page.on("request", (r) => {
+  if (/\/assets\/render-[\w-]+\.js$/.test(r.url())) pageRenderers.push(r.url());
+});
 await page.goto(base);
 const files = page.locator("input[type=file]").first();
 const file = async (name) => ({
@@ -41,6 +45,7 @@ await page.evaluate(() => {
   };
 });
 await page.waitForLoadState("networkidle");
+assert.equal(pageRenderers.length, 1);
 await page.context().setOffline(true);
 await files.setInputFiles(await file("one.png"));
 await action.click();

@@ -70,7 +70,9 @@ export function Progress({ job, cancel }: { job: Job; cancel: () => void }) {
           aria-valuemin={0}
           aria-valuemax={count?.size ?? plan.length}
           aria-valuenow={count?.done ?? active + fraction}
-          aria-valuetext={summary + ", " + detail}
+          aria-valuetext={[summary, passes && position, detail]
+            .filter(Boolean)
+            .join(", ")}
         >
           {count ? (
             <span data-state={count.done === 0 ? "active" : undefined}>
@@ -93,7 +95,11 @@ export function Progress({ job, cancel }: { job: Job; cancel: () => void }) {
         </div>
         <div className="job-details">
           <span>{detail}</span>
-          {order ? <span>{order}</span> : loading && <span>{position}</span>}
+          {order ? (
+            <span>{order}</span>
+          ) : (
+            (loading || passes) && <span>{position}</span>
+          )}
         </div>
         <div className="job-context">
           <span

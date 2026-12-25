@@ -1,6 +1,20 @@
-import { draw, gpuLimits, type RenderRequest } from "./render";
+import type { RenderRequest } from "./render";
 import { runWorker, type Progress } from "./jobs";
-import { MiB, editLimitMiB, maxScale, type Row, type Scan } from "./model";
+import {
+  MiB,
+  editLimitMiB,
+  gpuLimits,
+  maxScale,
+  type Row,
+  type Scan,
+} from "./model";
+
+const workerCanvas =
+  typeof OffscreenCanvas === "function" &&
+  typeof OffscreenCanvas.prototype.convertToBlob === "function" &&
+  typeof createImageBitmap === "function";
+const pageRenderer = () => import("./render").catch(() => null);
+if (!workerCanvas) void pageRenderer();
 
 function createWorker() {
   try {
@@ -116,22 +130,24 @@ export async function render(
 ) {
   signal.throwIfAborted();
   const job = { file, scale, format, quality, pixelLimit: pixelLimit() };
-  if (
-    typeof OffscreenCanvas === "function" &&
-    typeof createImageBitmap === "function" &&
-    limits !== null
-  ) {
+  if (workerCanvas && limits !== null) {
     const output = await request<Blob | null>(job, signal, progress);
     signal.throwIfAborted();
     if (output) return output;
   }
+  const renderer = await pageRenderer();
+  signal.throwIfAborted();
+  if (!renderer)
+    throw Error(
+      "The image renderer couldn’t load. Check your connection and reload Reframe.",
+    );
   const img = await decode(file, signal);
   const gl = document.createElement("canvas").getContext("webgl");
   if (!gl)
     throw Error(
       "WebGL unavailable. Use 1× in Finish photos for metadata only, or enable hardware acceleration and retry.",
     );
-  const blob = await draw(gl, img, job, progress);
+  const blob = await renderer.draw(gl, img, job, progress);
   signal.throwIfAborted();
   return blob;
 }

@@ -24,6 +24,7 @@
 | F01, U01, R01–04 | `render.ts` allocates native WebGL targets. `resilience.mjs` checks the null pixel argument on the fallback path and on retry. `browser.mjs` compares decoded RGBA with the original on nine fixtures and checks the seven worker messages plus visible in-step progress on a 14.2 MP render in Chromium. |
 | U01, R01–04 | `index.html` displays the workspace launch status before JavaScript arrives. `tests/pages.mjs` interrupts the main script, follows the reload link, checks the recovered workspace and verifies the separate JavaScript-disabled guide links. |
 | F01–02, R01–04 | `localMetadata.ts` loads the engine alongside a render when the job requires metadata processing. `tests/progress.mjs` pauses a real transfer during a paused render, cancels both and verifies a single successful retry. It also verifies zero engine requests during a regular unpaired batch. `tests/benchmark.mjs` accepts `TOOL_DELAY_MS` for repeatable slow-response tests. |
+| F01, R04 | `engine.ts` defers the page renderer on devices with worker canvas support. `browser.mjs` verifies that the worker path skips this script. `resilience.mjs` requires it on browsers missing OffscreenCanvas and finishes two unpaired exports offline. `benchmark-startup.mjs` records paint and chooser availability independently. |
 
 ## 2.0.1 export performance
 

@@ -313,6 +313,11 @@ export function status(row: Row) {
       : "Ready to save";
   return "Ready";
 }
+export function gpuLimits(gl: WebGLRenderingContext) {
+  const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  const [x, y] = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+  return { x: Math.min(x, max), y: Math.min(y, max) };
+}
 export function maxScale(
   w: number,
   h: number,

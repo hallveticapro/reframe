@@ -13,9 +13,12 @@ const page = await browser.newPage({
   bypassCSP: true,
 });
 const requests = [];
+const fallbackScripts = [];
 const errors = [];
 page.on("request", (r) => {
   if (r.method() === "POST") requests.push(r.url());
+  if (/\/assets\/render-[\w-]+\.js$/.test(r.url()))
+    fallbackScripts.push(r.url());
 });
 page.on("pageerror", (error) => errors.push(error.message));
 await page.addInitScript(() => {
@@ -121,6 +124,7 @@ for (const [scale, w, h, fixture] of [
     observed: Array.from(window.observedPasses, Number),
   }));
   if (w === 1536 && (!process.env.WEBKIT || passes.length)) {
+    assert.deepEqual(fallbackScripts, []);
     assert.deepEqual(
       passes,
       Array.from({ length: 7 }, (_, i) => ({ done: i + 1, total: 7 })),
