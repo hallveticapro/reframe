@@ -208,6 +208,27 @@ for (let i = 0; i < 2; i++) {
   await page.getByRole("button", { name: "Clear all", exact: true }).click();
 }
 assert.deepEqual(posts, []);
+await page.context().setOffline(false);
+await page.addInitScript(() => {
+  window.Worker = new Proxy(Worker, {
+    construct(target, args) {
+      if (!window.allowProcessing)
+        throw new DOMException("Unavailable", "SecurityError");
+      return new target(...args);
+    },
+  });
+});
+await page.reload();
+await page.getByRole("button", { name: "Choose photos" }).waitFor();
+await files.setInputFiles(await file("blocked.png"));
+await page
+  .getByText(/browser blocked local processing/)
+  .first()
+  .waitFor();
+await page.evaluate(() => (window.allowProcessing = true));
+await page.getByRole("button", { name: "Clear all", exact: true }).click();
+await files.setInputFiles(await file("recovered.png"));
+await page.locator(".pair img").waitFor();
 assert.deepEqual(errorMessages, []);
 console.log(
   "Cancellation, unavailable/lost GPU, simulated memory failure, stale reads, mixed batches, ZIP, local recovery, retry and offline exports passed",

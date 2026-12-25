@@ -3,6 +3,7 @@ import script from "exiftool-vendored.pl/bin/exiftool?raw";
 import { fileTags, metadataLimit, transfer } from "./capture";
 import fields from "./fields.json";
 import { sourceHistory } from "./provenance";
+import { editLimitMiB, MiB } from "./model";
 import { inspect, samePayload } from "./parse";
 import type { MetadataJob, Output } from "./localMetadata";
 import type { Step } from "./jobs";
@@ -21,6 +22,7 @@ async function processFile({
     err = "",
     limit = metadataLimit;
   let binary: Uint8Array<ArrayBuffer>[] | undefined;
+  let written = 0;
   const decoder = new TextDecoder();
   const text = (chunk: string | Uint8Array) =>
     typeof chunk === "string" ? chunk : decoder.decode(chunk, { stream: true });
@@ -31,6 +33,9 @@ async function processFile({
       if (binary) {
         if (typeof chunk === "string" || !(chunk.buffer instanceof ArrayBuffer))
           throw Error("The metadata engine returned an invalid image.");
+        written += chunk.byteLength;
+        if (written > editLimitMiB * MiB)
+          throw Error("The export is too large. Try a smaller photo or scale.");
         binary.push(
           new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength),
         );

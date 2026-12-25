@@ -18,6 +18,7 @@
 | C01–05, F01–02, updated source handling | `provenance.ts`, `processing.ts` and `metadataWorker.ts` handle declared source types and credentialed edits without a blocking prompt. `tests/provenance.mjs` uses the credentialed project illustration and a labeled synthetic camera image to verify a 3× derivative, 1× untouched and paired copies, editable labels, separation of camera and source claims, GPS exclusion and cleanup. `tests/workspace.mjs` checks byte identity for 1× copies in three formats. This supersedes the 1.x blocking behavior below. |
 | §§6–8, privacy | `tests/privacy.mjs` checks the request allowlist, storage, masked search, private text in the accessibility tree, escaped metadata, preference reset, object URL cleanup and operation when local storage is blocked in Chromium and WebKit. Only changed preferences create an entry. |
 | M01–03, U01, R01–04 | `details.ts` puts capture data first. The comparison uses the qualified source and destination values after verification. `pair.mjs` checks HEIC capture details in the first viewport and at 200% text size. `privacy.mjs` checks that Transferred shows only verified values and that Review shows a conflicting XMP date separately from the EXIF date. |
+| F01–02, U01 | `repeat.mjs` counts both scans of a new paired image, then one final scan when only GPS or the original changes. `resilience.mjs` simulates a browser refusing to start a worker, then re-enables it and imports a file. The metadata writer enforces the edit byte limit while receiving output. |
 
 ## 2.0.1 export performance
 

@@ -1,23 +1,28 @@
 import { draw, gpuLimits, type RenderRequest } from "./render";
 import { runWorker, type Progress } from "./jobs";
-import { MiB, maxScale, type Row, type Scan } from "./model";
+import { MiB, editLimitMiB, maxScale, type Row, type Scan } from "./model";
 
 function createWorker() {
-  return new Worker(new URL("./worker.ts", import.meta.url), {
-    type: "module",
-  });
+  try {
+    return new Worker(new URL("./worker.ts", import.meta.url), {
+      type: "module",
+    });
+  } catch {
+    return undefined;
+  }
 }
-let worker: Worker | undefined = createWorker();
-worker.onerror = () => {
-  worker = undefined;
-};
+let worker = createWorker();
+if (worker)
+  worker.onerror = () => {
+    worker = undefined;
+  };
 let queue = Promise.resolve();
 export function analyze(
   file: Blob,
   signal: AbortSignal,
   { original = false, metadata = true, preview = false } = {},
 ): Promise<Scan> {
-  const limit = original ? 64 : 192;
+  const limit = original ? 64 : editLimitMiB;
   if (file.size > limit * MiB)
     throw Error("Choose a photo under " + limit + " MB.");
   if (!file.size) throw Error("This file is empty. Choose another photo.");
@@ -33,8 +38,13 @@ function request<T extends Scan | Blob | null>(
 ): Promise<T> {
   const task = queue.then(() => {
     signal.throwIfAborted();
+    worker ??= createWorker();
+    if (!worker)
+      throw Error(
+        "This browser blocked local processing. Reload Reframe or try another browser.",
+      );
     return runWorker<T>(
-      (worker ??= createWorker()),
+      worker,
       input,
       signal,
       "scale" in input ? 120000 : 30000,

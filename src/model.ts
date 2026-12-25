@@ -139,6 +139,7 @@ export const editedTypes =
 export const originalTypes =
   editedTypes + ",image/heic,image/heif,image/tiff,.heic,.heif,.tif,.tiff";
 export const MiB = 1048576;
+export const editLimitMiB = 192;
 export const bytes = (n: number) =>
   n < 1024
     ? n + " B"

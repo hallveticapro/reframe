@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import {
   bytes,
+  editLimitMiB,
   fileType,
   status,
   type Mode,
@@ -153,7 +154,7 @@ function Empty({
         )}
       </div>
       <span className="file-types">
-        PNG, JPEG or WebP <span>·</span> Up to 192 MB each
+        PNG, JPEG or WebP <span>·</span> Up to {editLimitMiB} MB each
       </span>
     </div>
   );
