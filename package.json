@@ -3,7 +3,7 @@
   "version": "2.0.1",
   "description": "Private on-device photo processing and camera metadata transfer.",
   "scripts": {
-    "test": "node --test tests/core.mjs tests/capture.mjs",
+    "test": "node --test tests/core.mjs tests/capture.mjs tests/containers.mjs",
     "build": "tsc --noEmit && vite build && node scripts/check-pages.mjs",
     "lint": "prettier --check 'src/*.{ts,tsx,css}' 'tests/*.mjs' 'site/*.tsx' 'scripts/*.mjs' vite.config.ts index.html 404.html '{about,privacy,terms,faq}/index.html' && tsc --noEmit --noUnusedLocals --noUnusedParameters",
     "test:browser": "node tests/browser.mjs && node tests/pair.mjs && node tests/keep-size.mjs && node tests/workspace.mjs && node tests/imports.mjs && node tests/batch.mjs && node tests/theme.mjs && node tests/keyboard.mjs && node tests/resilience.mjs && node tests/progress.mjs && node tests/mobile.mjs && node tests/viewer.mjs && node tests/accessibility.mjs && node tests/transfer.mjs && node tests/repeat.mjs && node tests/pages.mjs",

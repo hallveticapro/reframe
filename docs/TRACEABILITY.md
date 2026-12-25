@@ -14,6 +14,7 @@
 | U01, public guides | `Site.tsx`, `site/document.tsx` and the four HTML guides share navigation and a server-independent document head. `tests/pages.mjs` checks canonical URLs, share previews, active edits, the no-script path, screen sizes and WCAG rules. `tests/theme.mjs` measures select spacing through 200% text sizing in both engines. |
 | §§6–8, public distribution | `public/_headers`, local assets and `scripts/check-pages.mjs` restrict the bundle to static content. `NOTICE.md` identifies the MIT code, CC BY 4.0 guides and artwork. The build verifies icon and banner dimensions. [Artwork notes](ARTWORK.md) record the ImageGen sources and digests. |
 | M01–03, R01–04 | `fileTags` checks the identity, count, sequence and size of paired ExifTool records. `tests/capture.mjs` covers swapped, duplicate, missing, oversized and random records. `tests/repeat.mjs` checks GPS changes and replacement originals against native ExifTool plus decoded pixel hashes. A one-entry weak cache holds only verified pixels before the metadata write. |
+| C01–05, F04 | `tests/containers.mjs` exercises box and image-header bounds, HEIC primary item rotation and 16/32-bit IDs, WebP version and padding, PNG checksums, truncated JPEG segments and 1,000 generated binary inputs. See the [PNG image header](https://www.w3.org/TR/png-3/#11IHDR), [WebP container](https://developers.google.com/speed/webp/docs/riff_container) and [lossless format](https://developers.google.com/speed/webp/docs/webp_lossless_bitstream_specification). |
 
 ## 2.0.1 export performance
 

@@ -35,7 +35,9 @@ export function inspect(b: Uint8Array, original = false, parts?: Uint8Array[]) {
   const check = (ok: boolean) => {
     if (!ok)
       throw Error(
-        "Invalid or incomplete photo. Choose a static PNG, JPEG or WebP.",
+        original
+          ? "Invalid or incomplete original. Choose an unmodified camera photo."
+          : "Invalid or incomplete photo. Choose a static PNG, JPEG or WebP.",
       );
   };
   let w = 0,
@@ -66,8 +68,21 @@ export function inspect(b: Uint8Array, original = false, parts?: Uint8Array[]) {
         check(t === "IHDR" && len === 13);
         w = v.getUint32(i + 8);
         h = v.getUint32(i + 12);
-        highDepth = b[i + 16] > 8;
-        alpha = [4, 6].includes(b[i + 17]);
+        const depth = b[i + 16],
+          color = b[i + 17];
+        const depths =
+          color === 0
+            ? [1, 2, 4, 8, 16]
+            : color === 3
+              ? [1, 2, 4, 8]
+              : [2, 4, 6].includes(color)
+                ? [8, 16]
+                : [];
+        check(
+          depths.includes(depth) && !b[i + 18] && !b[i + 19] && b[i + 20] < 2,
+        );
+        highDepth = depth > 8;
+        alpha = color === 4 || color === 6;
       } else check(t !== "IHDR");
       if (t === "tRNS") alpha = true;
       if (t === "iCCP") profile = true;
@@ -108,16 +123,20 @@ export function inspect(b: Uint8Array, original = false, parts?: Uint8Array[]) {
         end = true;
         break;
       }
+      check(i + 2 <= n && m !== 216);
       const len = v.getUint16(i);
       check(len >= 2 && i + len <= n);
       if ([192, 193, 194].includes(m)) {
-        check(!w && len >= 8);
+        check(!w && len >= 11 && len === 8 + 3 * b[i + 7]);
         h = v.getUint16(i + 3);
         w = v.getUint16(i + 5);
       }
-      if (m === 235 && str(i + 2, 2) === "JP") containers++;
-      if (m === 226 && str(i + 2, 11) === "ICC_PROFILE") profile = true;
-      if (!original && m === 226 && str(i + 2, 4) === "MPF\0")
+      if (m === 218)
+        check(w > 0 && h > 0 && len >= 8 && len === 6 + 2 * b[i + 2]);
+      if (m === 235 && len >= 4 && str(i + 2, 2) === "JP") containers++;
+      if (m === 226 && len >= 13 && str(i + 2, 11) === "ICC_PROFILE")
+        profile = true;
+      if (!original && m === 226 && len >= 6 && str(i + 2, 4) === "MPF\0")
         throw Error("Multiple images detected. Choose one still.");
       if (parts && !pixels) {
         if (m === 218) parts.push(b.subarray(i - 2));
@@ -135,17 +154,18 @@ export function inspect(b: Uint8Array, original = false, parts?: Uint8Array[]) {
     let canvasW = 0,
       canvasH = 0;
     for (let i = 12; i < n;) {
+      check(i + 8 <= n);
       const t = str(i, 4),
         l = v.getUint32(i + 4, true),
         d = i + 8;
       i = d + l + (l % 2);
-      check(i <= n);
+      check(i <= n && (l % 2 === 0 || b[i - 1] === 0));
       if (["VP8 ", "VP8L", "ALPH", "ICCP"].includes(t))
         parts?.push(b.subarray(d - 8, d + l));
       if (t === "ICCP") profile = true;
       if (t === "ALPH") alpha = true;
       if (t === "VP8X") {
-        check(l === 10 && !canvasW);
+        check(l === 10 && d === 20);
         canvasW = 1 + (v.getUint32(d + 4, true) & 0xffffff);
         canvasH = 1 + (v.getUint32(d + 6, true) >>> 8);
         alpha = !!(b[d] & 16);
@@ -164,6 +184,7 @@ export function inspect(b: Uint8Array, original = false, parts?: Uint8Array[]) {
       if (t === "VP8L") {
         check(l >= 5 && b[d] === 47);
         const x = v.getUint32(d + 1, true);
+        check(x >>> 29 === 0);
         alpha ||= !!(x & 0x10000000);
         w = 1 + (x & 16383);
         h = 1 + ((x >>> 14) & 16383);
