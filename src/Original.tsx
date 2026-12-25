@@ -31,7 +31,7 @@ type Props = {
   mode: Mode;
   busy: boolean;
   row?: Row;
-  rows: Row[];
+  assignments: ReadonlyMap<number, Row>;
   original?: Photo;
   originals: Photo[];
   location: boolean;
@@ -86,7 +86,7 @@ export function Original({
   mode,
   busy,
   row,
-  rows,
+  assignments,
   original,
   originals,
   location,
@@ -99,9 +99,7 @@ export function Original({
   openLibrary,
   inspect,
 }: Props) {
-  const unpaired = originals.filter(
-    (p) => !rows.some((r) => r.originalId === p.id),
-  );
+  const unpaired = originals.filter((p) => !assignments.has(p.id));
   const candidate =
     row && !original ? suggest<Photo>(row, unpaired) : undefined;
   const linked = !!(row && original);
@@ -340,10 +338,16 @@ export function Original({
 }
 type LibraryProps = Pick<
   Props,
-  "rows" | "row" | "original" | "originals" | "choose" | "assign" | "remove"
+  | "assignments"
+  | "row"
+  | "original"
+  | "originals"
+  | "choose"
+  | "assign"
+  | "remove"
 > & { onClose: () => void; undo?: () => void };
 export function OriginalLibrary({
-  rows,
+  assignments,
   row,
   original,
   originals,
@@ -366,7 +370,7 @@ export function OriginalLibrary({
           </div>
         )}
         {originals.map((photo) => {
-          const assigned = rows.find((r) => r.originalId === photo.id);
+          const assigned = assignments.get(photo.id);
           const taken = assigned && assigned.id !== row?.id;
           const active = original?.id === photo.id;
           const info = [camera(photo.tags), captureTime(photo.tags)]

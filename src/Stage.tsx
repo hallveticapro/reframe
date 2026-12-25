@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -29,7 +29,7 @@ import { camera, captureTime } from "./details";
 import { DropArea } from "./DropArea";
 import { IconButton, Popover, Thumbnail } from "./ui";
 import { Viewer } from "./Viewer";
-import { steps, type Job } from "./jobs";
+import { steps, type Job, type Step } from "./jobs";
 
 type StageProps = {
   row?: Row;
@@ -157,6 +157,61 @@ function Empty({
     </div>
   );
 }
+const FilmstripItem = memo(function FilmstripItem({
+  row: r,
+  selected,
+  position,
+  stage,
+  showPair,
+  select,
+}: {
+  row: Row;
+  selected: boolean;
+  position: number;
+  stage?: Step;
+  showPair: boolean;
+  select: (id: number) => void;
+}) {
+  const active = !!stage;
+  const label = stage
+    ? steps[stage]
+    : r.state === "reading"
+      ? "Queued"
+      : status(r);
+  return (
+    <button
+      className="item"
+      aria-busy={active}
+      aria-current={selected}
+      onClick={() => select(r.id)}
+      title={r.file.name}
+      aria-label={[position, r.file.name, label, showPair ? "Paired" : ""].join(
+        " ",
+      )}
+    >
+      <Thumbnail photo={r} queued={r.state === "reading"} />
+      <span className="sr-only">{label}</span>
+      {active ? (
+        <span className="flag active">
+          <LoaderCircle className="spin" />
+        </span>
+      ) : r.error || r.problem || r.result?.report?.status === "partial" ? (
+        <span className="flag error">
+          <CircleAlert />
+        </span>
+      ) : r.result ? (
+        <span className="flag success">
+          <Check />
+        </span>
+      ) : showPair ? (
+        <span className="flag">
+          <Link />
+        </span>
+      ) : null}
+    </button>
+  );
+});
+
 function Filmstrip({
   row,
   rows,
@@ -212,48 +267,17 @@ function Filmstrip({
         aria-label="Photos in batch"
         role="group"
       >
-        {rows.map((r, i) => {
-          const active = job?.id === r.id;
-          const label = active ? steps[job.stage] : status(r);
-          return (
-            <button
-              key={r.id}
-              className="item"
-              aria-busy={active}
-              aria-current={r.id === row?.id}
-              onClick={() => select(r.id)}
-              title={r.file.name}
-              aria-label={[
-                i + 1,
-                r.file.name,
-                label,
-                r.originalId ? "Paired" : "",
-              ].join(" ")}
-            >
-              <Thumbnail photo={r} />
-              <span className="sr-only">{label}</span>
-              {active ? (
-                <span className="flag active">
-                  <LoaderCircle className="spin" />
-                </span>
-              ) : r.error ||
-                r.problem ||
-                r.result?.report?.status === "partial" ? (
-                <span className="flag error">
-                  <CircleAlert />
-                </span>
-              ) : r.result ? (
-                <span className="flag success">
-                  <Check />
-                </span>
-              ) : r.originalId && mode !== "Upscale" && mode !== "Clean" ? (
-                <span className="flag">
-                  <Link />
-                </span>
-              ) : null}
-            </button>
-          );
-        })}
+        {rows.map((r, i) => (
+          <FilmstripItem
+            key={r.id}
+            row={r}
+            selected={row?.id === r.id}
+            position={i + 1}
+            select={select}
+            stage={job?.id === r.id ? job.stage : undefined}
+            showPair={!!r.originalId && mode !== "Upscale" && mode !== "Clean"}
+          />
+        ))}
         <IconButton
           icon={Plus}
           label="Add photos to batch"

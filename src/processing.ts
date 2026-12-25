@@ -51,7 +51,7 @@ async function verify(
   signal: AbortSignal,
   metadata: boolean,
 ): Promise<Scan> {
-  const info = await analyze(blob, signal, false, metadata);
+  const info = await analyze(blob, signal, { metadata });
   const image = await decode(blob, signal);
   if (
     image.width !== w ||

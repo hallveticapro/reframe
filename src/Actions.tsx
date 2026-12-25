@@ -81,7 +81,7 @@ function batchDescription(s: Workspace, r: Row) {
   if (r.problem || r.error) return r.problem || r.error;
   if (protectedContent(r)) return "Protected photo · inspection only";
   if (s.mode === "Clean" || s.mode === "Upscale") return "";
-  const source = s.originals.find((p) => p.id === r.originalId);
+  const source = s.sourceFor(r);
   if (source) return source.problem || source.file.name;
   if (s.mode === "Restore") return "Pair an original";
   if (s.mode === "Finish" && s.prefs.scale === 1)

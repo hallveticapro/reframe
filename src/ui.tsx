@@ -11,6 +11,7 @@ import {
   Camera,
   ChevronDown,
   CircleAlert,
+  Image,
   LoaderCircle,
   X,
   type LucideIcon,
@@ -30,12 +31,20 @@ export function useFileUrl(file?: Blob) {
   }, [file]);
   return url;
 }
-export function Thumbnail({ photo }: { photo: Photo }) {
+export function Thumbnail({
+  photo,
+  queued,
+}: {
+  photo: Photo;
+  queued?: boolean;
+}) {
   const src = useFileUrl(photo.thumbnail);
   return (
     <span className="thumbnail" aria-hidden="true">
       {src ? (
-        <img src={src} alt="" />
+        <img src={src} loading="lazy" alt="" />
+      ) : queued ? (
+        <Image />
       ) : photo.state === "reading" ? (
         <LoaderCircle className="spin" />
       ) : photo.problem ? (

@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   addFiles,
   captureDefaults,
@@ -20,7 +27,7 @@ import {
   type Preferences,
   type Row,
 } from "./model";
-import { safeScale } from "./engine";
+import { scaleLimit } from "./engine";
 import { readPhoto } from "./photos";
 import { archive, describeError, finish, save, snapshot } from "./processing";
 
@@ -34,7 +41,10 @@ function useImportProgress(
   const [started, setStarted] = useState<number>();
   const active = !!next;
   useEffect(() => {
-    if (!active) return setStarted(undefined);
+    if (!active) {
+      setStarted(undefined);
+      return;
+    }
     const start = performance.now();
     const timer = setTimeout(() => setStarted(start), 250);
     return () => clearTimeout(timer);
@@ -119,8 +129,13 @@ export function useWorkspace() {
     ? undefined
     : row
       ? sourceFor(row)
-      : (sources.get(gallery.preview ?? -1) ?? originals[0]);
-  const paired = restores(mode) ? rows.filter((r) => r.originalId).length : 0;
+      : (gallery.preview && sources.get(gallery.preview)) || originals[0];
+  const assignments = useMemo(() => {
+    const map = new Map<number, Row>();
+    for (const r of rows) if (r.originalId) map.set(r.originalId, r);
+    return map;
+  }, [rows]);
+  const paired = restores(mode) ? assignments.size : 0;
 
   const batch = rows.length > 1;
   const busy = !!job;
@@ -130,30 +145,22 @@ export function useWorkspace() {
   const reading = !!next;
   const opening = useImportProgress(next, rows, hasSource ? originals : []);
   const finished = rows.flatMap((r) => (r.result ? [r.result.file] : []));
-  const pending = rows.filter(
+  const ready = useMemo(
+    () => rows.filter((r) => r.state === "ready" && !protectedContent(r)),
+    [rows],
+  );
+  const pending = ready.filter(
     (r) =>
-      r.state === "ready" &&
       !r.result &&
-      !protectedContent(r) &&
       (mode !== "Restore" || r.originalId) &&
       !(restores(mode) && sourceFor(r)?.problem),
   );
   const render = usesRenderer(mode, prefs.scale);
-  const limits = scalable(mode)
-    ? rows
-        .filter((r) => r.state === "ready" && !protectedContent(r))
-        .map((r) => ({
-          row: r,
-          limit: Math.max(mode === "Finish" ? 1 : 0, safeScale(r, render)),
-        }))
-    : [];
-  const smallest = limits.reduce<(typeof limits)[number] | undefined>(
-    (min, current) => (!min || current.limit < min.limit ? current : min),
-    undefined,
-  );
-  const limit = smallest?.limit ?? 10;
-  const limitingPhoto =
-    batch && limit < prefs.scale ? smallest?.row : undefined;
+  const bounds = useMemo(() => scaleLimit(ready, render), [ready, render]);
+  const limit = scalable(mode)
+    ? Math.max(mode === "Finish" ? 1 : 0, bounds.limit)
+    : 10;
+  const limitingPhoto = batch && limit < prefs.scale ? bounds.row : undefined;
   const canRun =
     !!pending.length && !reading && !sampleBusy && limit >= prefs.scale;
   function patch(id: number, change: Partial<Row>) {
@@ -332,7 +339,7 @@ export function useWorkspace() {
       return;
     }
     if (id === row.originalId) return;
-    if (id && rows.some((r) => r.originalId === id)) return;
+    if (id && assignments.has(id)) return;
     remember(id ? "Original paired" : "Original unpaired");
     setGallery((g) => ({
       ...g,
@@ -356,9 +363,9 @@ export function useWorkspace() {
     remember("Workspace cleared");
     setGallery(empty);
   }
-  function select(id: number) {
-    setGallery((g) => ({ ...g, selected: id }));
-  }
+  const select = useCallback((id: number) => {
+    setGallery((g) => (g.selected === id ? g : { ...g, selected: id }));
+  }, []);
   async function sample() {
     if (sampleBusy || busy) return;
     setSampleBusy(true);
@@ -500,6 +507,8 @@ export function useWorkspace() {
   return {
     rows,
     originals,
+    assignments,
+    sourceFor,
     original,
     row,
     waitingOriginal:

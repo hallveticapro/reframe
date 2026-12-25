@@ -184,7 +184,7 @@ function App() {
                 mode={mode}
                 busy={busy}
                 row={row}
-                rows={rows}
+                assignments={s.assignments}
                 original={original}
                 originals={originals}
                 location={prefs.location}
@@ -280,7 +280,7 @@ function App() {
       {panel === "originals" && (
         <OriginalLibrary
           originals={originals}
-          rows={rows}
+          assignments={s.assignments}
           original={original}
           row={row}
           choose={chooseOriginal}

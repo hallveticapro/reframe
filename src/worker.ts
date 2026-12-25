@@ -1,5 +1,6 @@
 import { parse, sidecar, thumbnail } from "exifr";
 import { inspect } from "./parse";
+import { preview } from "./similarity";
 import { heif, webpMetadata } from "./containers";
 import type { Scan, Tags } from "./model";
 import { draw, type RenderRequest } from "./render";
@@ -24,6 +25,7 @@ async function scan(
   file: Blob,
   original: boolean,
   metadata: boolean,
+  thumbnailRequested: boolean,
 ): Promise<Scan> {
   const data = new Uint8Array(await file.arrayBuffer());
   const type = (i: number) => String.fromCharCode(...data.subarray(i, i + 4));
@@ -79,6 +81,20 @@ async function scan(
           });
       } catch {}
     }
+  } else if (
+    thumbnailRequested &&
+    typeof OffscreenCanvas === "function" &&
+    typeof OffscreenCanvas.prototype.convertToBlob === "function" &&
+    typeof createImageBitmap === "function"
+  ) {
+    const bitmap = await createImageBitmap(file).catch(() => null);
+    if (bitmap) {
+      try {
+        return await preview(bitmap, result);
+      } finally {
+        bitmap.close();
+      }
+    }
   }
   return result;
 }
@@ -115,7 +131,7 @@ onmessage = async ({ data }) => {
     const result =
       "scale" in data
         ? await offscreen(data)
-        : await scan(data.file, data.original, data.metadata);
+        : await scan(data.file, data.original, data.metadata, data.preview);
     postMessage({ result });
   } catch (err) {
     postMessage({

@@ -1,6 +1,6 @@
 import { draw, gpuLimits, type RenderRequest } from "./render";
 import { runWorker, type Progress } from "./jobs";
-import { MiB, maxScale, type Scan } from "./model";
+import { MiB, maxScale, type Row, type Scan } from "./model";
 
 function createWorker() {
   return new Worker(new URL("./worker.ts", import.meta.url), {
@@ -15,18 +15,19 @@ let queue = Promise.resolve();
 export function analyze(
   file: Blob,
   signal: AbortSignal,
-  original = false,
-  metadata = true,
+  { original = false, metadata = true, preview = false } = {},
 ): Promise<Scan> {
   const limit = original ? 64 : 192;
   if (file.size > limit * MiB)
     throw Error("Choose a photo under " + limit + " MB.");
   if (!file.size) throw Error("This file is empty. Choose another photo.");
-  return request<Scan>({ file, original, metadata }, signal);
+  return request<Scan>({ file, original, metadata, preview }, signal);
 }
 
 function request<T extends Scan | Blob | null>(
-  input: RenderRequest | { file: Blob; original: boolean; metadata: boolean },
+  input:
+    | RenderRequest
+    | { file: Blob; original: boolean; metadata: boolean; preview: boolean },
   signal: AbortSignal,
   progress?: Progress,
 ): Promise<T> {
@@ -70,20 +71,29 @@ export async function decode(file: Blob, signal: AbortSignal) {
     URL.revokeObjectURL(url);
   }
 }
-export function pixelLimit() {
-  return matchMedia("(pointer: coarse)").matches ? 16000000 : 60000000;
+const coarse = matchMedia("(pointer: coarse)");
+function pixelLimit() {
+  return coarse.matches ? 16000000 : 60000000;
 }
 let limits: ReturnType<typeof gpuLimits> | null | undefined;
-export function safeScale(photo: Scan, probe = true) {
-  if (!photo.w || !photo.h) return 10;
-  if (limits === undefined && probe) {
+export function scaleLimit(photos: Row[], probe: boolean) {
+  if (photos.length && limits === undefined && probe) {
     const gl = document.createElement("canvas").getContext("webgl");
     limits = gl ? gpuLimits(gl) : null;
-    if (gl) {
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+  const pixels = pixelLimit();
+  let limit = 10,
+    row: Row | undefined;
+  for (const photo of photos) {
+    if (!photo.w || !photo.h) continue;
+    const size = maxScale(photo.w, photo.h, pixels, limits?.x, limits?.y);
+    if (size < limit) {
+      limit = size;
+      row = photo;
     }
   }
-  return maxScale(photo.w, photo.h, pixelLimit(), limits?.x, limits?.y);
+  return { limit, row };
 }
 export async function render(
   file: Blob,

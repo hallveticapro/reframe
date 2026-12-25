@@ -33,13 +33,15 @@ export function Progress({ job, cancel }: { job: Job; cancel: () => void }) {
         ? bytes(transfer.size) + " download"
         : bytes(transfer.done) + " of " + bytes(transfer.size)
       : position;
-  const summary = [title, opening ? detail : order].filter(Boolean).join(", ");
+  const summary = [title, order].filter(Boolean).join(", ");
   useEffect(() => {
     const previous = document.title;
-    document.title = summary + " · Reframe";
     return () => {
       document.title = previous;
     };
+  }, []);
+  useEffect(() => {
+    document.title = summary + " · Reframe";
   }, [summary]);
   return (
     <div className="job">
@@ -67,7 +69,7 @@ export function Progress({ job, cancel }: { job: Job; cancel: () => void }) {
           aria-valuemin={0}
           aria-valuemax={count?.size ?? plan.length}
           aria-valuenow={count?.done ?? active}
-          aria-valuetext={opening ? summary : summary + ", " + detail}
+          aria-valuetext={summary + ", " + detail}
         >
           {count ? (
             <span data-state={!count.done ? "active" : undefined}>
