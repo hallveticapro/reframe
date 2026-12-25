@@ -164,7 +164,7 @@ The [engineering report](docs/ENGINEERING_REPORT.md) describes the fixtures, bro
 
 ## Deployment
 
-Only `dist/` is public. The workflow checks dependencies, types, tests, evidence and the production build. Trusted pushes archive a static bundle. The maintainer verifies a specific commit, deploys that bundle to Pages and compares the live responses with the local build.
+Cloudflare Pages serves the contents of `dist/`. The workflow checks dependencies, types, tests, evidence and the production build. Trusted pushes archive a static bundle. The maintainer verifies a specific commit, deploys that bundle to Pages and compares the live responses with the local build.
 
 See [Release and recovery](docs/DEPLOYMENT.md) for the current revision, rollback point and verification commands. For your own deployment, change the canonical URLs, sitemap and project links. Keep the security headers and serve WebAssembly as `application/wasm`.
 
@@ -184,6 +184,8 @@ See [Release and recovery](docs/DEPLOYMENT.md) for the current revision, rollbac
 Start with [AGENTS.md](AGENTS.md) and the [architecture](ARCHITECTURE.md). Keep fixtures synthetic. For a bug report, include the browser, approximate dimensions, file type and steps that reproduce the problem. Please leave photos, filenames, private JSON and real metadata out of public issues. Report security issues [privately](SECURITY.md).
 
 ## Credits and license
+
+Enjoying Reframe? [Buy me a coffee](https://buymeacoffee.com/hallveticapro) or follow [Threads](https://www.threads.net/@hallveticapro), [Instagram](https://www.instagram.com/hallveticapro) or [TikTok](https://www.tiktok.com/@hallveticapro). In the app, open the **ⓘ** button for these links or use **Donate** in the footer.
 
 Built by [hallveticapro](https://github.com/hallveticapro). The software is available under [MIT](LICENSE). Keep its copyright and permission notices with copies or substantial portions of the software.
 

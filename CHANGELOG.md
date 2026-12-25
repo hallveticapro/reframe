@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.2
+
+- Open About Reframe from the header to find Buy Me a Coffee, GitHub, Threads, Instagram and TikTok. Donate is also available in the workspace and guide footers. All icons load locally. Following a link leaves the photo session open.
+
 ## 2.1.1
 
 - Recover flash information from complete XMP records, including HEIC originals. Prefer the camera's EXIF setting when the two disagree, and clear a stale flash setting on the edit during transfer.

@@ -1,4 +1,5 @@
 import {
+  ArrowUpRight,
   Camera,
   Check,
   ChevronDown,
@@ -6,6 +7,7 @@ import {
   Expand,
   FileSearch,
   ImageUpscale,
+  Info,
   LayoutGrid,
   LockKeyhole,
   Monitor,
@@ -17,12 +19,18 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
+  IconBrandGithub,
+  IconBrandInstagram,
+  IconBrandThreads,
+  IconBrandTiktok,
+} from "@tabler/icons-react";
+import {
   modes,
   type MetadataPolicy,
   type Mode,
   type Preferences,
 } from "./model";
-import { Brand } from "./Site";
+import { Brand, Donate, repository } from "./Site";
 import { Dialog, IconButton, Popover, Select, Toggle } from "./ui";
 
 const icons: Record<Mode, LucideIcon> = {
@@ -35,6 +43,7 @@ const icons: Record<Mode, LucideIcon> = {
 export type Panel =
   | "settings"
   | "help"
+  | "about"
   | "privacy"
   | "metadata"
   | "originals"
@@ -102,6 +111,12 @@ export function Header({
             label="Help and shortcuts"
             icon={CircleHelp}
             onClick={() => setPanel("help")}
+          />
+          <IconButton
+            label="About Reframe"
+            icon={Info}
+            aria-haspopup="dialog"
+            onClick={() => setPanel("about")}
           />
           <IconButton
             label={dark ? "Use light theme" : "Use dark theme"}
@@ -208,6 +223,61 @@ export function Settings({
     </Dialog>
   );
 }
+const profiles = [
+  ["GitHub", "hallveticapro/reframe", repository, IconBrandGithub],
+  [
+    "Threads",
+    "@hallveticapro",
+    "https://www.threads.net/@hallveticapro",
+    IconBrandThreads,
+  ],
+  [
+    "Instagram",
+    "@hallveticapro",
+    "https://www.instagram.com/hallveticapro",
+    IconBrandInstagram,
+  ],
+  [
+    "TikTok",
+    "@hallveticapro",
+    "https://www.tiktok.com/@hallveticapro",
+    IconBrandTiktok,
+  ],
+] as const;
+
+export function About({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog title="About Reframe" onClose={onClose}>
+      <div className="about-panel">
+        <img src="/samples/cover.jpg" alt="" />
+        <p>
+          Enlarge an edit or bring back the date and camera details from the
+          original. Your photos stay on this device.
+        </p>
+        <section className="support">
+          <h3>Enjoying Reframe?</h3>
+          <p>Your support helps me keep Reframe free.</p>
+          <Donate />
+        </section>
+        <section className="social">
+          <h3>Follow me</h3>
+          {profiles.map(([name, handle, href, Icon]) => (
+            <a key={name} href={href} target="_blank" rel="noopener noreferrer">
+              <Icon size={23} stroke={1.8} aria-hidden="true" />
+              <span>
+                <strong>{name}</strong>
+                <small>{handle}</small>
+              </span>
+              <ArrowUpRight aria-hidden="true" />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          ))}
+        </section>
+      </div>
+    </Dialog>
+  );
+}
+
 export function Help({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title="Using Reframe" onClose={onClose}>

@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { CircleAlert, ShieldCheck, Undo2, X } from "lucide-react";
 import { Actions, BatchReview } from "./Actions";
 import { Export } from "./Export";
-import { Header, Help, Privacy, Settings, type Panel } from "./Header";
+import { About, Header, Help, Privacy, Settings, type Panel } from "./Header";
 import { Metadata, Snapshot } from "./Metadata";
 import { Original, OriginalLibrary } from "./Original";
 import { SiteFooter } from "./Site";
@@ -269,6 +269,7 @@ function App() {
         />
       )}
       {panel === "help" && <Help onClose={close} />}
+      {panel === "about" && <About onClose={close} />}
       {panel === "privacy" && <Privacy onClose={close} />}
       {panel === "metadata" && (
         <Metadata

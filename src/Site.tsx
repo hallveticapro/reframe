@@ -1,6 +1,20 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Coffee } from "lucide-react";
 
 export const repository = "https://github.com/hallveticapro/reframe";
+export function Donate({ compact = false }: { compact?: boolean }) {
+  return (
+    <a
+      className="donate"
+      href="https://buymeacoffee.com/hallveticapro"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <Coffee aria-hidden="true" />
+      {compact ? "Donate" : "Buy Me a Coffee"}
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
 export const pages = {
   about: "About",
   faq: "FAQ",
@@ -65,7 +79,10 @@ export function SiteFooter({
 }) {
   return (
     <footer className="site-footer shell">
-      <span>© 2026 hallveticapro</span>
+      <div className="site-credit">
+        <span>© 2026 hallveticapro</span>
+        <Donate compact />
+      </div>
       <SiteLinks current={current} newTab={newTab} />
     </footer>
   );

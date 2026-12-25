@@ -2,7 +2,9 @@
 
 The key task is to open an edit, optionally attach an iPhone camera file, see what will transfer and save the right file. An original can arrive before the edit. The first screen also needs to work when no original ever arrives.
 
-## Current workspace · 2.1.0
+## Current workspace · 2.1.2
+
+The [About dialog](evidence/about-dialog.png) opens from the information button in the header. Its controls use Lucide and Tabler icons bundled with the site. The [footer](evidence/donate-footer.png) includes the same Buy Me a Coffee destination. No social widget, remote icon or payment script loads in the workspace.
 
 The first decision is which photo to finish. The original is optional. Adding one first switches the main action to **Choose matching edit** and shows the camera and time. The phone toolbar keeps the next action on screen. When processing begins, this space shows progress and Cancel. After verification it becomes the save action.
 

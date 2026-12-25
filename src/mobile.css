@@ -522,15 +522,36 @@
     gap: 3px;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 413px) {
   .header-inner {
     gap: 3px;
   }
+  .brand {
+    font-size: 1.125rem;
+    gap: 6px;
+  }
+  .brand svg {
+    width: 27px;
+    height: 27px;
+  }
+  .tools-nav .menu-toggle {
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 369px) {
   .header-actions .icon-button:first-child {
     display: none;
   }
   .tools-nav .menu button.compact-help {
     display: flex;
+  }
+}
+@media (max-width: 360px) {
+  .header-inner {
+    margin-inline: 10px;
+  }
+  .header-actions {
+    margin-right: -6px;
   }
   .choose-actions button.choose,
   .choose-actions button.sample {
