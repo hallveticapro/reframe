@@ -6,7 +6,7 @@ Reframe's original code uses MIT. The byte-for-byte Anime4K.js 1.0.1 source cred
 
 ExifTool 13.42, copyright 2003–2025 Phil Harvey, is distributed under the terms of Perl itself. Reframe uses the Artistic License option. The CLI comes from exiftool-vendored.pl 13.42.0. Source and documentation are available at https://exiftool.org/ and https://www.npmjs.com/package/exiftool-vendored.pl/v/13.42.0.
 
-ZeroPerl embeds Perl and ExifTool library code in WebAssembly. Perl is copyright Larry Wall and contributors. The runtime and JavaScript wrapper @6over3/zeroperl-ts 1.0.10 are available at https://github.com/6over3/zeroperl and https://www.npmjs.com/package/@6over3/zeroperl-ts/v/1.0.10. The wrapper uses Apache 2.0. Reframe changes its browser detection at build time so a dedicated worker can supply the local WebAssembly binary. The binary is unchanged.
+ZeroPerl embeds Perl and ExifTool library code in WebAssembly. Perl is copyright Larry Wall and contributors. The runtime and JavaScript wrapper @6over3/zeroperl-ts 1.0.10 are available at https://github.com/6over3/zeroperl and https://www.npmjs.com/package/@6over3/zeroperl-ts/v/1.0.10. The wrapper uses Apache 2.0. Reframe changes its browser detection at build time so a dedicated worker can supply the local WebAssembly binary. The adapter also enables binary standard output for image writes. The binary is unchanged.
 
 ## Bundled browser dependencies
 

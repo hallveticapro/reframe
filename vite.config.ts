@@ -8,10 +8,13 @@ export default defineConfig({
         name: "zeroperl-worker-fetch",
         transform(code, id) {
           if (!id.endsWith("/zeroperl-ts/dist/esm/index.js")) return;
+          const stdout = "withStdIo:{stdout:";
           const check = 'typeof window<"u"&&typeof document<"u"';
-          if (!code.includes(check))
+          if (!code.includes(check) || !code.includes(stdout))
             throw Error("Review ZeroPerl worker support before upgrading");
-          return code.replace(check, 'typeof self!=="undefined"');
+          return code
+            .replace(check, 'typeof self!=="undefined"')
+            .replace(stdout, "withStdIo:{outputBuffers:true,stdout:");
         },
       },
     ],

@@ -1,6 +1,6 @@
 {
   "name": "reframe",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Private on-device photo processing and camera metadata transfer.",
   "scripts": {
     "test": "node --test tests/core.mjs tests/capture.mjs",

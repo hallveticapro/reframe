@@ -16,6 +16,7 @@ async function processFile({
   if (original) fs.addFile("/original", original);
   let out = "",
     err = "";
+  let binary: Uint8Array<ArrayBuffer>[] | undefined;
   const decoder = new TextDecoder();
   const text = (chunk: string | Uint8Array) =>
     typeof chunk === "string" ? chunk : decoder.decode(chunk, { stream: true });
@@ -23,6 +24,14 @@ async function processFile({
     fileSystem: fs,
     fetch: async () => new Response(engine),
     stdout: (chunk) => {
+      if (binary) {
+        if (typeof chunk === "string" || !(chunk.buffer instanceof ArrayBuffer))
+          throw Error("The metadata engine returned an invalid image.");
+        binary.push(
+          new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength),
+        );
+        return;
+      }
       out += text(chunk);
       if (out.length > 2097152)
         throw Error("Metadata exceeds the preview limit.");
@@ -42,7 +51,7 @@ async function processFile({
       throw Error(
         "Couldn’t process metadata. Try a different original or a smaller edit.",
       );
-    return out;
+    return out + decoder.decode();
   }
   async function read(path: string, ...options: string[]): Promise<Tags> {
     const [tags] = JSON.parse(
@@ -87,14 +96,11 @@ async function processFile({
   }
   if (!policy) throw Error("Choose a metadata operation.");
   const parts: Uint8Array[] = [];
-  const facts = inspect(
-    new Uint8Array(await target.arrayBuffer()),
-    false,
-    parts,
-  );
+  const input = new Uint8Array(await target.arrayBuffer());
+  const facts = inspect(input, false, parts);
   const path = "/target." + facts.format,
     output = "/result." + facts.format;
-  fs.addFile(path, target);
+  fs.addFile(path, input);
   const before = await read(path, "-n");
   if (
     facts.containers ||
@@ -111,24 +117,19 @@ async function processFile({
       "-ExifIFD:ExifImageWidth=" + facts.w,
       "-ExifIFD:ExifImageHeight=" + facts.h,
     );
-  await run(["-n", ...args, "-o", output, path]);
+  binary = [];
+  await run(["-n", ...args, "-o", "-", path]);
+  const result = new Blob(binary);
+  binary = undefined;
+  if (!result.size) throw Error("Could not save the metadata changes.");
+  const bytes = new Uint8Array(await result.arrayBuffer());
+  fs.addFile(output, bytes);
   const warning = err
     .split("\n")
     .some((s) => s.trim() && !s.startsWith("No such signal:"));
-  const node = fs.lookup(output);
-  if (!node || node.type !== "file")
-    throw Error("Could not save the metadata changes.");
   const after = await read(output, "-n");
-  const result =
-    node.content instanceof Blob
-      ? node.content
-      : new Blob([new Uint8Array(node.content)]);
   const check: Uint8Array[] = [];
-  const saved = inspect(
-    new Uint8Array(await result.arrayBuffer()),
-    false,
-    check,
-  );
+  const saved = inspect(bytes, false, check);
   if (
     facts.format !== saved.format ||
     facts.w !== saved.w ||

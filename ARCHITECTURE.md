@@ -27,7 +27,7 @@ original → local preview → confirmed pair → ExifTool in a dedicated worker
 
 The worker compares encoded dimensions, EXIF orientation, compressed image content, alpha and embedded profiles before returning an export. JPEG checks include tables and the scan tail. PNG checks include palette, transparency and color chunks. WebP checks include image, ICC and alpha chunks. The UI then decodes the export and verifies its display dimensions and format. A verification failure blocks download. No image or private metadata is stored in local storage, cache storage or a remote service.
 
-The Vite worker plugin adapts the pinned ZeroPerl environment check to support a dedicated browser worker. Build checks verify the exact runtime and ExifTool digests and the Pages 25 MiB asset limit. Review the adapter and licenses on upgrades.
+The Vite worker plugin adapts the pinned ZeroPerl environment check to support a dedicated browser worker. The adapter enables binary stdout so ExifTool can write image chunks directly into a Blob without repeatedly copying a growing virtual file. The worker reads the assembled bytes back for validation. Build checks verify the exact runtime and ExifTool digests and the Pages 25 MiB asset limit. Review the adapter and licenses on upgrades.
 
 ## Capture policy v2
 

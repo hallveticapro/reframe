@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1
+
+- Collect binary ExifTool output in chunks to speed up large exports. Keep the independent image and metadata checks before download.
+
 ## 2.0.0
 
 - Move all metadata operations into isolated browser workers with ExifTool and WebAssembly. Preserve 1× copy and default 3× rendering.

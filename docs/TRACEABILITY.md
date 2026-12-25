@@ -2,6 +2,10 @@
 
 [PRD.md](../PRD.md) is unchanged. This matrix uses its sections and acceptance IDs. The owner’s subsequent request makes **1× in Finish** a metadata-only operation. The supplied brief also requires preservation of disclosures and signed content. Those instructions take precedence over the earlier shader-at-1× and destructive cleanup behaviors. See [reference findings](REFERENCE_IMPLEMENTATIONS.md), [architecture](../ARCHITECTURE.md) and the [verified rollout and remaining checks](DEPLOYMENT.md).
 
+## 2.0.1 export performance
+
+The worker collects binary ExifTool output in chunks. The keep-size and transfer suites verify image data, color profiles, orientation, timestamps, GPS and cleanup across the new output path.
+
 ## 2.0.0 browser-only release
 
 The owner replaced the Unraid, GHCR, app authentication and server-processing requirements with a public static Pages deployment. The original acceptance IDs below remain the baseline. The following rows supersede server-specific entries and tests. The old code and test evidence remain at tag `v1.1.0`.
