@@ -666,6 +666,7 @@ a:hover {
   gap: 4px 18px;
 }
 .donate {
+  position: relative;
   justify-content: center;
   gap: 8px;
   min-height: 46px;
