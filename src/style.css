@@ -41,7 +41,6 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --z-overlay: 2;
   --z-menu: 6;
-  --z-action: 8;
   --z-toast: 10;
 }
 :root[data-theme="Dark"] {

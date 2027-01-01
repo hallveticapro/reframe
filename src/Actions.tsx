@@ -1,4 +1,3 @@
-import { createPortal } from "react-dom";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   AlertTriangle,
@@ -26,7 +25,7 @@ import {
   restores,
   verifiedFields,
 } from "./model";
-import { Dialog, IconButton, Thumbnail } from "./ui";
+import { Dialog, IconButton, Thumbnail, useFileUrl } from "./ui";
 import { PhotoList } from "./PhotoList";
 import { Progress } from "./Progress";
 import { steps } from "./jobs";
@@ -106,7 +105,6 @@ export function Actions({
 }: Props) {
   const { row, mode, job, canRun, batch, finished, pending, reading } = s;
   const mobile = useSyncExternalStore(subscribe, isSmall);
-  const dock = mobile && (row || job) ? document.getElementById("dock") : null;
   const controls = useRef<HTMLDivElement>(null);
   const wasRunning = useRef(!!job);
   useLayoutEffect(() => {
@@ -117,9 +115,15 @@ export function Actions({
       controls.current
         ?.querySelector<HTMLButtonElement>(".job button, .primary:enabled")
         ?.focus({ preventScroll: true });
+    if (job && job.stage !== "open")
+      controls.current?.scrollIntoView({ block: "nearest" });
     wasRunning.current = !!job;
   }, [!!job]);
   const file = row?.result?.file;
+  const outputUrl = useFileUrl(row?.result?.rendered ? file : undefined);
+  const preview = outputUrl && (
+    <img className="output-photo" src={outputUrl} alt="Upscaled photo" />
+  );
   const single = finished.length === 1;
   const zip =
     finished.length > 1 &&
@@ -180,24 +184,12 @@ export function Actions({
         </>
       ) : completed ? (
         <>
-          {mobile && (
-            <span className="mobile-receipt">
-              <CheckCircle2 />
-              {partial
-                ? "Review metadata before saving"
-                : batch
-                  ? finished.length + " of " + s.rows.length + " finished"
-                  : row?.result &&
-                    dimensions(row.result.w!, row.result.h!) +
-                      " · " +
-                      bytes(row.result.file.size) +
-                      (row.result.restored
-                        ? " · " +
-                          verifiedFields(row.result.report) +
-                          " fields copied"
-                        : "")}
+          {mobile && partial > 0 && (
+            <span className="warning">
+              <AlertTriangle /> Review metadata before saving
             </span>
           )}
+          {!batch && preview}
           <div className="save-row">
             {zip ? (
               downloadZip
@@ -220,7 +212,7 @@ export function Actions({
       ) : (
         <>
           {mobile && !reading && !batch && row?.w && scalable(mode) && (
-            <div className="dock-output">
+            <div className="output-summary">
               <button
                 onClick={() =>
                   document
@@ -257,22 +249,6 @@ export function Actions({
                 : "all metadata, including any GPS."}
             </p>
           )}
-          {mobile && row?.error && !overLimit && (
-            <button
-              className="show-error"
-              onClick={() =>
-                document
-                  .querySelector(".action-support")
-                  ?.scrollIntoView({ block: "center" })
-              }
-            >
-              <AlertTriangle />{" "}
-              {row.error === "Cancelled"
-                ? "Cancelled"
-                : "View processing issue"}
-              <ChevronRight />
-            </button>
-          )}
           {overLimit && s.limit > 0 && !reading ? (
             <button
               className="primary accent"
@@ -303,9 +279,9 @@ export function Actions({
   );
   return (
     <div
-      className={
-        "action-area" + (row ? " active" : "") + (job ? " working" : "")
-      }
+      className={row ? "action-area active" : "action-area"}
+      role="region"
+      aria-label="Photo actions"
     >
       <div className="action-support">
         {batch && mode !== "Inspect" && (
@@ -337,6 +313,7 @@ export function Actions({
         )}
         {batch && !job && mode !== "Inspect" && (
           <>
+            {preview}
             {file && !(completed && single) && saveOne(file, false)}
             {canShare && (
               <button className="secondary wide" onClick={() => s.share(file)}>
@@ -353,7 +330,7 @@ export function Actions({
           </>
         )}
       </div>
-      {dock ? createPortal(action, dock) : action}
+      {action}
     </div>
   );
 }

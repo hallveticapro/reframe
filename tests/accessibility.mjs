@@ -74,19 +74,13 @@ try {
           if (!el.closest(".strip") && (b.left < -0.5 || b.right > width + 0.5))
             failures.push(["Outside page", el.className, b.left, b.right]);
         }
-        const dock = document.querySelector("#dock>.action");
+        const action = document.querySelector(".action");
         if (
-          dock &&
-          document.querySelector("#root").getBoundingClientRect().bottom >
-            dock.getBoundingClientRect().top + 0.5
+          action &&
+          action.getBoundingClientRect().bottom >
+            document.querySelector("footer").getBoundingClientRect().top + 1
         )
-          failures.push(["Toolbar overlaps the workspace"]);
-        if (
-          dock &&
-          (scrollY !== 0 ||
-            Math.abs(dock.getBoundingClientRect().bottom - innerHeight) > 1)
-        )
-          failures.push(["Toolbar moved away from the viewport edge"]);
+          failures.push(["Photo actions overlap the footer"]);
         return failures;
       });
       for (const defect of defects)

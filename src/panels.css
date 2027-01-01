@@ -380,6 +380,15 @@ button.original-drop:not(:disabled):hover {
   line-height: 1.45;
   margin: 2px 0 6px;
 }
+.output-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 65svh;
+  object-fit: contain;
+  border-radius: 8px;
+  -webkit-touch-callout: default;
+}
 .save-row {
   gap: 8px;
 }

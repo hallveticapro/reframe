@@ -748,84 +748,32 @@
   }
 }
 @media (max-width: 820px), (max-height: 550px) {
-  body:has(#dock > .action) {
-    display: flex;
-    flex-direction: column;
-    height: 100dvh;
-    overflow: hidden;
-  }
-  body:has(#dock > .action) #root {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-    scroll-padding-block: 8px;
-  }
-  body:has(#dock > .action):has(dialog[open]) #root {
-    overflow: hidden;
-  }
-  #dock {
-    flex: none;
-    background: var(--panel);
-  }
-  #dock > .action {
-    padding: 10px max(var(--gutter), env(safe-area-inset-right, 0px))
-      calc(10px + var(--safe-bottom))
-      max(var(--gutter), env(safe-area-inset-left, 0px));
-    border-top: 1px solid var(--border);
-    box-shadow: 0 -3px 18px #0b091408;
-    gap: 6px;
-  }
-  .dock-output,
-  .mobile-receipt,
-  .show-error {
+  .output-summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 5px;
     font-size: var(--xs);
+    margin: 0 0 -6px;
   }
-  .dock-output {
-    margin: -10px 0 -6px;
-  }
-  .dock-output button,
-  .action .show-error {
+  .output-summary button {
     padding: 0;
     font-size: var(--xs);
     font-weight: 570;
     gap: 4px;
   }
-  .dock-output svg,
-  .show-error svg,
-  .mobile-receipt svg {
+  .output-summary svg {
     width: 15px;
     height: 15px;
-  }
-  .dock-output svg {
     transform: rotate(90deg);
   }
-  .dock-output .gps-button {
+  .output-summary .gps-button {
     min-width: 50px;
     flex: none;
     color: var(--muted);
   }
-  .dock-output .gps-button[aria-pressed="true"] {
+  .output-summary .gps-button[aria-pressed="true"] {
     color: var(--marked);
-  }
-  .mobile-receipt {
-    justify-content: center;
-    color: var(--muted);
-  }
-  .mobile-receipt svg {
-    color: var(--ok);
-  }
-  .show-error {
-    color: var(--warning);
-  }
-  .action-area.active:has(.action-support:empty) {
-    padding-bottom: 0;
-  }
-  .action-area.active .action-support:not(:empty) {
-    margin-bottom: 0;
   }
   .action-area .action {
     gap: 6px;
@@ -888,17 +836,13 @@
   }
 }
 @media (max-height: 550px) {
-  #dock > .action {
-    padding-block: 6px calc(6px + var(--safe-bottom));
-    gap: 3px;
-  }
   .transfer {
     font-size: 0.75rem;
   }
-  #dock .job {
+  .job {
     min-height: 0;
   }
-  #dock .progress-track {
+  .progress-track {
     margin: 5px 0;
   }
 }
@@ -1052,20 +996,6 @@
   .original-details svg {
     display: none;
   }
-  #dock
-    > .action:has(.dock-output, .mobile-receipt):not(
-      :has(.show-error, .transfer)
-    ) {
-    grid-template-columns: minmax(0, 1fr) minmax(224px, 36%);
-    gap: 16px;
-    align-items: center;
-  }
-  .dock-output {
-    margin: 0;
-  }
-  .mobile-receipt {
-    justify-content: flex-start;
-  }
 }
 @media (max-height: 550px) and (max-width: 619px) {
   .choose-actions .choose svg {
@@ -1076,12 +1006,6 @@
   }
   .stage .view-tools {
     justify-content: center;
-  }
-}
-@media (max-height: 550px) and (max-width: 549px) {
-  #dock .action:has(.dock-output) .dock-output,
-  #dock .mobile-receipt {
-    display: none;
   }
 }
 .pixel-note {
@@ -1100,13 +1024,13 @@
   }
 }
 @media (max-width: 360px) {
-  .dock-output button {
+  .output-summary button {
     font-size: 0.75rem;
   }
-  .dock-output button:first-child {
+  .output-summary button:first-child {
     gap: 0;
   }
-  .dock-output {
+  .output-summary {
     gap: 0;
   }
 }
@@ -1117,24 +1041,6 @@
 }
 
 @media (min-width: 821px) and (min-height: 551px) {
-  aside:has(.working) {
-    position: sticky;
-    top: 12px;
-  }
-  aside:has(.working) .export {
-    display: none;
-  }
-  .action-area.working {
-    position: sticky;
-    bottom: 0;
-    padding-top: var(--pad);
-    z-index: var(--z-action);
-    background: var(--panel);
-    border-radius: var(--radius);
-  }
-  .working .action-support:empty {
-    display: none;
-  }
   .job {
     flex-direction: column;
     align-items: stretch;

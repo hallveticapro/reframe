@@ -90,9 +90,39 @@ try {
     .filter({ hasText: "Alpenglow.jpg" })
     .waitFor();
   await btn("2×").click();
+  await page.evaluate(() => {
+    const create = URL.createObjectURL;
+    window.outputs = new Map();
+    URL.createObjectURL = (blob) => {
+      const url = create(blob);
+      window.outputs.set(url, blob);
+      return url;
+    };
+  });
   const save = page.waitForEvent("download", { timeout: 45000 });
   await page.locator(".primary").click();
-  assert.equal((await save).suggestedFilename(), "Alpenglow_optimized.png");
+  const output = await save;
+  assert.equal(output.suggestedFilename(), "Alpenglow_optimized.png");
+  const photo = page.getByRole("img", { name: "Upscaled photo" });
+  const checkOutput = async () => {
+    await photo.evaluate((img) => img.decode());
+    const image = await photo.boundingBox();
+    const button = await btn("Save image").boundingBox();
+    const footer = await page.locator("footer").boundingBox();
+    assert(image.height > 0 && image.y + image.height <= button.y);
+    assert(button.y + button.height <= footer.y);
+    assert.equal(await photo.evaluate((img) => img.naturalWidth), 2400);
+  };
+  await checkOutput();
+  const preview = await photo.evaluate(async (img) => {
+    const blob = window.outputs.get(img.src);
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(",")[1]);
+      reader.readAsDataURL(blob);
+    });
+  });
+  assert.equal(preview, fs.readFileSync(await output.path(), "base64"));
   const divider = page.getByRole("slider", { name: "Comparison" });
   await divider.waitFor();
   const value = async () => Number(await divider.getAttribute("aria-valuenow"));
@@ -144,14 +174,13 @@ try {
   assert.equal(await value(), 24);
   await page.keyboard.press("Escape");
   await page.locator("dialog.full-view").waitFor({ state: "detached" });
-  assert(
-    await page
-      .locator("#dock")
-      .getByRole("button", { name: "Save image" })
-      .isVisible(),
-  );
+  await checkOutput();
+  const second = page.waitForEvent("download");
+  await btn("Save image").click();
+  assert.equal(fs.readFileSync(await (await second).path(), "base64"), preview);
   await page.locator(".edit-settings").click();
   await btn("3×").click();
+  assert.equal(await photo.count(), 0);
   assert.equal(await page.locator(".over").count(), 0);
   await btn("Undo").click();
   assert.equal(await page.locator(".over").count(), 1);

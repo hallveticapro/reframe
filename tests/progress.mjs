@@ -109,19 +109,12 @@ try {
         );
       }),
     );
-  const docked = async () => {
-    const metrics = await page
-      .locator("#dock")
-      .evaluate((el) => [
-        window.scrollY,
-        document.documentElement.scrollHeight - innerHeight,
-        Math.round(el.getBoundingClientRect().bottom - innerHeight),
-      ]);
-    assert.deepEqual(
-      metrics,
-      [0, 0, 0],
-      "The mobile toolbar stays on the viewport edge",
-    );
+  const inline = async () => {
+    const settings = await page.locator(".export").boundingBox();
+    const controls = await page.locator(".action").boundingBox();
+    const footer = await page.locator("footer").boundingBox();
+    assert(controls.y >= settings.y + settings.height - 1);
+    assert(controls.y + controls.height <= footer.y);
   };
   const download = async (loc) => {
     const pending = page.waitForEvent("download", { timeout: 90000 });
@@ -142,7 +135,7 @@ try {
   await page.locator("dialog tbody").first().waitFor();
   await page.keyboard.press("Escape");
   await page.locator("dialog[open]").waitFor({ state: "hidden" });
-  await docked();
+  await inline();
   await page.evaluate(() => (window.holdEngine = true));
   await action.click();
   await page
@@ -161,7 +154,7 @@ try {
   );
   assert(await page.evaluate(() => window.waitingForBytes));
   assert.equal(await bar.locator('[data-state="active"]').count(), 0);
-  await docked();
+  await inline();
   await inView(bar);
   await inView(cancel);
   assert.equal(
@@ -197,7 +190,7 @@ try {
     window.observed = [];
   });
   const result = await download(action);
-  await docked();
+  await inline();
   assert.equal(
     JSON.parse(execFileSync("exiftool", ["-j", "-"], { input: result }))[0]
       .Model,
@@ -230,7 +223,7 @@ try {
     await inView(cancel);
     await inView(bar);
     await page.setViewportSize({ width: 844, height: 390 });
-    await page.locator("#dock .job").waitFor();
+    await page.locator(".job").scrollIntoViewIfNeeded();
     await inView(cancel);
     await inView(bar);
     await page.setViewportSize({ width: 1366, height: 768 });

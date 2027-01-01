@@ -270,14 +270,7 @@ export function Popover({
     const el = menu.current!;
     const position = () => {
       const trigger = button.current!.getBoundingClientRect();
-      const dock = document.getElementById("dock")!;
-      const bottom = Math.min(
-        window.innerHeight,
-        dock.offsetHeight
-          ? dock.getBoundingClientRect().top
-          : window.innerHeight,
-      );
-      const below = bottom - trigger.bottom - 16;
+      const below = window.innerHeight - trigger.bottom - 16;
       const above = trigger.top - 16;
       const up = above > below && below < el.scrollHeight + 2;
       el.dataset.side = up ? "up" : "down";

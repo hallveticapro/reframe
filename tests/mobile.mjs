@@ -64,32 +64,17 @@ try {
     await page.locator(".photo-link").filter({ hasText: "Paired" }).waitFor();
     await page.locator(".pair img").waitFor();
     await page.evaluate(() => document.fonts.ready);
+    const settings = await page.locator(".export").boundingBox();
+    const action = await page.locator(".action .primary").boundingBox();
+    const footer = await page.locator("footer").boundingBox();
+    assert(action.y >= settings.y + settings.height - 1);
+    assert(action.y + action.height <= footer.y);
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
     if (mobile) {
-      const visible = await page.evaluate(() => {
-        const button = document
-          .querySelector("#dock .primary")
-          ?.getBoundingClientRect();
-        const picture = document
-          .querySelector(".pair img")
-          .getBoundingClientRect();
-        return {
-          action:
-            !!button && button.top >= 0 && button.bottom <= innerHeight + 1,
-          image:
-            picture.bottom <=
-            document.getElementById("dock").getBoundingClientRect().top + 1,
-          bottom: Math.round(
-            document.getElementById("dock").getBoundingClientRect().bottom -
-              innerHeight,
-          ),
-          overflow: document.getElementById("root").scrollWidth - innerWidth,
-        };
-      });
-      assert.deepEqual(
-        visible,
-        { action: true, image: true, overflow: 0, bottom: 0 },
-        `${width}×${height}`,
-      );
       const frame = page.locator(".picture");
       const before = await frame.boundingBox();
       await btn("Full view").click();
@@ -119,13 +104,12 @@ try {
       await btn(label).click();
       await menu.waitFor();
       const result = await menu.evaluate((el) => {
-        const box = el.getBoundingClientRect(),
-          dock = document.getElementById("dock").getBoundingClientRect();
+        const box = el.getBoundingClientRect();
         return {
           x: box.x,
           y: box.y,
           gap: innerWidth - box.right,
-          space: (dock.height ? dock.top : innerHeight) - box.bottom,
+          space: innerHeight - box.bottom,
         };
       });
       assert(

@@ -36,7 +36,7 @@ Get the right photo back into your camera roll. **Reframe** enlarges an edit, br
 1. **Choose the photo you edited.** Pick it from your device, drag it onto the workspace or paste it. This is the picture that supplies every pixel of the result.
 2. **Optionally add the camera original.** Either file can come first. Reframe reads the original immediately. Open **Details** to check the time, lens and other fields before you process. An iPhone HEIC works even if your browser can't show its thumbnail.
 3. **Choose what to keep.** The default is a 3× PNG. Choose 1× to keep the existing format and pixels. Check **Include location** before copying details. It starts on and remembers your choice.
-4. **Process and save.** Watch the current step, photo number and elapsed time. Reframe checks the finished file before offering it. A verified single export starts a download. Use **Save image** to save another copy or **Share** where your device supports it.
+4. **Process and save.** Watch the current step, photo number and elapsed time. Reframe checks the finished file before offering it. A verified single export starts a download. On supported phones, press and hold the upscaled photo below the settings to save it. Use **Save image** to download another copy or **Share** where your device supports it.
 
 ### Working with a batch
 
