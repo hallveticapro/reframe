@@ -200,16 +200,52 @@ try {
   await btn("Reset defaults").click();
   await btn("Done").click();
   assert.deepEqual(await stores(), []);
+  const labels = [
+    "Remove embedded AI metadata",
+    "Credits and descriptions",
+    "Camera identifiers",
+  ];
+  const choices = (page) =>
+    Promise.all(
+      labels.map((name) => page.getByRole("switch", { name }).isChecked()),
+    );
+  await btn("Settings").click();
+  for (const name of labels) await p.getByRole("switch", { name }).click();
+  await btn("Done").click();
+  const edit = p.getByLabel("Edited photos", { exact: true });
+  const photo = { name: "test.jpg", mimeType: "image/jpeg", buffer: input };
+  await edit.setInputFiles(photo);
+  await btn("Clear all").click();
+  await p.reload();
+  await edit.setInputFiles(photo);
+  await btn("Settings").click();
+  assert.deepEqual(
+    await choices(p),
+    [true, false, true],
+    "same tab after reload",
+  );
+  assert.equal(await p.evaluate(() => localStorage.length), 0);
+  const fresh = await p.context().newPage();
+  await fresh.goto(base);
+  await fresh.getByRole("button", { name: "Settings", exact: true }).click();
+  assert.deepEqual(await choices(fresh), [false, true, false]);
+  await fresh.close();
+  await btn("Reset defaults").click();
+  assert.deepEqual(await choices(p), [false, true, false]);
+  await btn("Done").click();
+  assert.deepEqual(await stores(), []);
   assert.deepEqual(problems, []);
   console.log(
     "Storage, masked search, screen-reader privacy, escaped metadata, downloads, URL release and preference reset passed",
   );
   await p.addInitScript(() =>
-    Object.defineProperty(window, "localStorage", {
-      get() {
-        throw new DOMException("Disabled", "SecurityError");
-      },
-    }),
+    ["localStorage", "sessionStorage"].forEach((key) =>
+      Object.defineProperty(window, key, {
+        get() {
+          throw new DOMException("Disabled", "SecurityError");
+        },
+      }),
+    ),
   );
   await p.reload();
   await btn("1×").click();

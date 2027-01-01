@@ -92,11 +92,34 @@ function useTheme(prefs: Preferences) {
   return dark;
 }
 
+const policyKey = "reframe.metadata";
+
+function initialPolicy(): MetadataPolicy {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(policyKey) ?? "null");
+    return {
+      identifiers: saved?.identifiers === true,
+      descriptive: saved?.descriptive !== false,
+      removeAI: saved?.removeAI === true,
+    };
+  } catch {
+    return captureDefaults;
+  }
+}
+
 export function useWorkspace() {
   const [gallery, setGallery] = useState<Gallery>(empty);
   const [prefs, setPrefs] = useState(initialPrefs);
   const [mode, setMode] = useState<Mode>("Finish");
-  const [policy, setPolicy] = useState<MetadataPolicy>(captureDefaults);
+  const [policy, setPolicy] = useState(initialPolicy);
+  useEffect(() => {
+    try {
+      const selected = JSON.stringify(policy);
+      if (selected === JSON.stringify(captureDefaults))
+        sessionStorage.removeItem(policyKey);
+      else sessionStorage.setItem(policyKey, selected);
+    } catch {}
+  }, [policy]);
   const [job, setJob] = useState<Job>();
   const [message, setMessage] = useState("");
   const [recovery, setRecovery] = useState<Recovery>();

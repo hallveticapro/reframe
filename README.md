@@ -90,7 +90,7 @@ See the [capture rules](ARCHITECTURE.md#capture-policy-v2), [source handling](AR
 
 Your photos, filenames and camera data stay in the tab while you work. Reframe has no photo upload endpoint, account, ad scripts or analytics. Closing or reloading the tab ends the workspace. Downloads stay wherever you saved them.
 
-**Settings → For this session → Remove embedded AI metadata** is off by default. Turn it on to omit supported AI source labels, prompt details and generator fields from photo exports, including unpaired 1× copies. It applies to the whole batch. The switch resets on reload. Changing it clears previous results from the active batch so they can be processed again. Previously downloaded files, originals and private JSON reports stay untouched.
+**Settings → For this session → Remove embedded AI metadata** is off by default. Turn it on to omit supported AI source labels, prompt details and generator fields from photo exports, including unpaired 1× copies. It applies to the whole batch. All three settings under **For this session** carry over to the next photo and survive reloads in the same tab. A fresh tab starts with the defaults. Changing it clears previous results from the active batch so they can be processed again. Previously downloaded files, originals and private JSON reports stay untouched.
 
 This setting only affects [recognized embedded fields](ARCHITECTURE.md#provenance-boundary). Watermarks, online records, proprietary tags and free text may remain. It cannot establish authenticity. Use Clean only for GPS and device details.
 

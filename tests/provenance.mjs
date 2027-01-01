@@ -286,9 +286,9 @@ try {
   await btn("Clear all").click();
   await p.reload();
   await btn("Settings").click();
-  assert.equal(await option.isChecked(), false);
+  assert.equal(await option.isChecked(), true);
   console.log(
-    "Opt-in AI metadata cleanup, readback, unpaired and paired transfers, resize and session reset passed",
+    "Opt-in AI metadata cleanup, readback, unpaired and paired transfers, resize and same-tab reload passed",
   );
   assert.deepEqual(issues, []);
   console.log(
